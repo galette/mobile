@@ -121,7 +121,7 @@ class OAuthApi {
     Map<String, String> body,
   ) => sendRequest(
     _client,
-    http.Request('POST', Uri.parse('$baseUrl/api/v1/oauth/$endpoint'))
+    http.Request('POST', Uri.parse('$baseUrl/oauth/$endpoint'))
       ..headers['Accept'] = 'application/json'
       ..bodyFields = {'client_id': oauthClientId, ...body},
     timeout,

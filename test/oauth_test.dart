@@ -30,10 +30,10 @@ class FakeInstance {
         return request.headers['Authorization'] == 'Bearer gal_$valid'
             ? meResponse({'surname': 'Zoé'})
             : http.Response('{}', 401);
-      case '/api/v1/oauth/revoke':
+      case '/oauth/revoke':
         revoked.add(request.bodyFields['token']!);
         return http.Response('', 200);
-      case '/api/v1/oauth/token':
+      case '/oauth/token':
         final body = request.bodyFields;
         expect(body['client_id'], 'galette-mobile');
         if (body['grant_type'] == 'refresh_token') {
