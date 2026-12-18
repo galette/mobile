@@ -5,7 +5,9 @@ import '../api/galette_api.dart';
 import '../api/member.dart';
 import '../l10n/app_localizations.dart';
 import '../session/session.dart';
+import '../theme.dart';
 import 'error_message.dart';
+import 'galette_card.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key, required this.session, required this.api});
@@ -85,9 +87,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
               onRefresh: _load,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
                 children: [
-                  if (error != null)
+                  if (error != null) ...[
                     _ErrorCard(
                       message: errorMessage(l10n, error),
                       // trying a refused token again is pointless
@@ -98,6 +100,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ? _signOut
                           : _retry,
                     ),
+                    const SizedBox(height: 16),
+                  ],
                   if (member != null) ..._details(context, member),
                 ],
               ),
@@ -114,12 +118,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
         value == null ? null : format.format(value);
 
     return [
-      _Header(member: member, dueDate: date(member.dueDate)),
+      _MemberCard(member: member, dueDate: date(member.dueDate)),
       _Section(
         title: l10n.sectionMembership,
         rows: [
           (l10n.number, member.number),
-          (l10n.status, member.status),
           (l10n.creationDate, date(member.creationDate)),
         ],
       ),
@@ -146,8 +149,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 }
 
-class _Header extends StatelessWidget {
-  const _Header({required this.member, required this.dueDate});
+/// The membership card: name, status, and state of the dues.
+class _MemberCard extends StatelessWidget {
+  const _MemberCard({required this.member, required this.dueDate});
 
   final Member member;
   final String? dueDate;
@@ -155,51 +159,110 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
     final due = member.dueStatus(DateTime.now());
-    final late = due == DueStatus.expired || due == DueStatus.none;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 16),
+    final facts = [
+      if (member.status case final status?) (l10n.status, status),
+      if (due == DueStatus.upToDate) (l10n.validUntil, dueDate!),
+      if (due == DueStatus.expired) (l10n.expiredSince, dueDate!),
+    ];
+    return GaletteCard(
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            member.displayName ?? '${l10n.member} ${member.id}',
-            style: theme.textTheme.headlineSmall,
-            textAlign: TextAlign.center,
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              if (due != null)
+                _Badge(
+                  label: switch (due) {
+                    DueStatus.free => l10n.dueFree,
+                    DueStatus.upToDate => l10n.dueUpToDate,
+                    DueStatus.expired => l10n.dueExpired,
+                    DueStatus.none => l10n.dueNone,
+                  },
+                  late: due == DueStatus.expired || due == DueStatus.none,
+                ),
+              if (!member.active)
+                _Badge(label: l10n.inactiveAccount, late: true),
+            ],
           ),
-          if (!member.active)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                l10n.inactiveAccount,
-                style: TextStyle(color: colors.error),
-              ),
-            ),
-          if (due != null)
-            Container(
-              margin: const EdgeInsets.only(top: 12),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              decoration: BoxDecoration(
-                color: late ? colors.errorContainer : colors.primaryContainer,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Text(
-                switch (due) {
-                  DueStatus.free => l10n.dueFree,
-                  DueStatus.upToDate => l10n.dueUntil(dueDate!),
-                  DueStatus.expired => l10n.dueExpired(dueDate!),
-                  DueStatus.none => l10n.dueNone,
-                },
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: late
-                      ? colors.onErrorContainer
-                      : colors.onPrimaryContainer,
+          // keeps long names off the biscuit
+          const SizedBox(height: 48),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  member.displayName ?? '${l10n.member} ${member.id}',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 30,
+                    height: 1.1,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
-            ),
+              if (facts.isNotEmpty) const SizedBox(height: 14),
+              Wrap(
+                spacing: 32,
+                runSpacing: 8,
+                children: [
+                  for (final (label, value) in facts)
+                    MergeSemantics(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            label,
+                            style: const TextStyle(
+                              color: Color(0xFFC9CDD0),
+                              fontSize: 14,
+                            ),
+                          ),
+                          Text(
+                            value,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
         ],
+      ),
+    );
+  }
+}
+
+class _Badge extends StatelessWidget {
+  const _Badge({required this.label, required this.late});
+
+  final String label;
+  final bool late;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+      decoration: BoxDecoration(
+        color: late ? GaletteColors.dueLate : GaletteColors.dueOk,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: late ? GaletteColors.onDueLate : GaletteColors.onDueOk,
+          fontSize: 15,
+          fontWeight: FontWeight.bold,
+        ),
       ),
     );
   }
@@ -214,6 +277,8 @@ class _Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final visible = [
       for (final (label, value) in rows)
         if (value != null) (label, value),
@@ -221,16 +286,60 @@ class _Section extends StatelessWidget {
     if (visible.isEmpty) {
       return const SizedBox.shrink();
     }
-    return Card(
+    return Padding(
+      padding: const EdgeInsets.only(top: 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-            child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+            padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8),
+            child: Semantics(
+              header: true,
+              child: Text(
+                title,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
           ),
-          for (final (label, value) in visible)
-            ListTile(title: Text(value), subtitle: Text(label)),
+          Card(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (i, (label, value)) in visible.indexed) ...[
+                  if (i > 0) const Divider(height: 1),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 13,
+                    ),
+                    child: MergeSemantics(
+                      // a value too long to sit beside its label goes below
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        spacing: 20,
+                        children: [
+                          Text(
+                            label,
+                            style: TextStyle(
+                              color: colors.onSurfaceVariant,
+                              fontSize: 15,
+                              height: 1.45,
+                            ),
+                          ),
+                          Text(
+                            value,
+                            style: const TextStyle(fontSize: 16, height: 1.36),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
         ],
       ),
     );

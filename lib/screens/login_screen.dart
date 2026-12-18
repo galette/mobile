@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../api/galette_api.dart';
@@ -7,6 +8,7 @@ import '../l10n/app_localizations.dart';
 import '../session/browser.dart';
 import '../session/session.dart';
 import 'error_message.dart';
+import 'galette_card.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, required this.session});
@@ -78,62 +80,87 @@ class _LoginScreenState extends State<LoginScreen> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.loginTitle)),
-      body: SafeArea(
-        child: Center(
+      body: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: theme.brightness == Brightness.dark
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark,
+        child: SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: Form(
-                key: _form,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    TextFormField(
-                      key: const Key('url'),
-                      controller: _url,
-                      enabled: !_busy,
-                      keyboardType: TextInputType.url,
-                      textInputAction: TextInputAction.done,
-                      onFieldSubmitted: (_) => _submit(),
-                      autocorrect: false,
-                      decoration: InputDecoration(
-                        labelText: l10n.instanceUrl,
-                        hintText: l10n.instanceUrlHint,
-                        errorMaxLines: 3,
-                        border: const OutlineInputBorder(),
-                      ),
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return l10n.fieldRequired;
-                        }
-                        return _parseUrl(value) == null
-                            ? l10n.invalidUrl
-                            : null;
-                      },
-                    ),
-                    if (_error case final error?) ...[
-                      const SizedBox(height: 16),
-                      Semantics(
-                        liveRegion: true,
-                        child: Text(
-                          error,
-                          style: TextStyle(color: theme.colorScheme.error),
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.all(24),
+                constraints: const BoxConstraints(maxWidth: 480),
+                child: Form(
+                  key: _form,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Container(
+                        height: GaletteCard.height,
+                        padding: const EdgeInsets.all(36),
+                        decoration: GaletteCard.decoration(theme.brightness),
+                        child: const Image(
+                          image: AssetImage('assets/logo.png'),
+                          semanticLabel: 'Galette',
                         ),
                       ),
+                      const SizedBox(height: 36),
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          l10n.loginTitle,
+                          style: theme.textTheme.headlineMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      TextFormField(
+                        key: const Key('url'),
+                        controller: _url,
+                        enabled: !_busy,
+                        keyboardType: TextInputType.url,
+                        textInputAction: TextInputAction.done,
+                        onFieldSubmitted: (_) => _submit(),
+                        autocorrect: false,
+                        decoration: InputDecoration(
+                          labelText: l10n.instanceUrl,
+                          hintText: l10n.instanceUrlHint,
+                          errorMaxLines: 3,
+                        ),
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) {
+                            return l10n.fieldRequired;
+                          }
+                          return _parseUrl(value) == null
+                              ? l10n.invalidUrl
+                              : null;
+                        },
+                      ),
+                      if (_error case final error?) ...[
+                        const SizedBox(height: 16),
+                        Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            error,
+                            style: TextStyle(color: theme.colorScheme.error),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 24),
+                      FilledButton(
+                        onPressed: _busy ? null : _submit,
+                        child: _busy
+                            ? const SizedBox.square(
+                                dimension: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : Text(l10n.signIn),
+                      ),
                     ],
-                    const SizedBox(height: 24),
-                    FilledButton(
-                      onPressed: _busy ? null : _submit,
-                      child: _busy
-                          ? const SizedBox.square(
-                              dimension: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : Text(l10n.signIn),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),

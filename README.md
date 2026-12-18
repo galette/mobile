@@ -49,3 +49,6 @@ Galette mobile is free software, released under the GNU General Public License,
 version 3 or (at your option) any later version (see [LICENSE](LICENSE)), with
 an [additional permission](LICENSE-EXCEPTION.md) to distribute it through
 application stores. Contributions are accepted under the same terms.
+
+The logo comes from the [Galette project](https://galette.eu) (GPL version 3), and
+the PT Sans font is under the [SIL Open Font License](assets/fonts/OFL.txt).

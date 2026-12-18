@@ -32,9 +32,15 @@ Future<void> start(
   await tester.pumpAndSettle();
 }
 
+Future<void> scrollAndTap(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+}
+
 Future<void> signIn(WidgetTester tester, {String url = 'example.org'}) async {
   await tester.enterText(find.byKey(const Key('url')), url);
-  await tester.tap(find.text('Sign in'));
+  await scrollAndTap(tester, find.text('Sign in'));
   await tester.pumpAndSettle();
 }
 
@@ -57,10 +63,9 @@ void main() {
 
     expect(find.text('Zoé Durand'), findsOneWidget);
     expect(find.text('zoe@example.org'), findsOneWidget);
-    expect(
-      find.text('Membership expired since January 31, 2020'),
-      findsOneWidget,
-    );
+    expect(find.text('Membership expired'), findsOneWidget);
+    expect(find.text('Expired since'), findsOneWidget);
+    expect(find.text('January 31, 2020'), findsOneWidget);
     expect(find.text('Phone'), findsNothing);
     expect(store.value!.token, 'gal_new');
     expect(store.value!.baseUrl.toString(), 'https://example.org');
@@ -73,7 +78,7 @@ void main() {
 
   testWidgets('refuses an empty form', (tester) async {
     await start(tester, MemoryStore(), (_) => fail('no request expected'));
-    await tester.tap(find.text('Sign in'));
+    await scrollAndTap(tester, find.text('Sign in'));
     await tester.pumpAndSettle();
     expect(find.text('This field is required.'), findsOneWidget);
   });
@@ -151,9 +156,35 @@ void main() {
       (_) async => meResponse({'due_date': '2020-01-31'}),
     );
     expect(find.text('Ma fiche'), findsOneWidget);
-    expect(
-      find.text('Cotisation expirée depuis le 31 janvier 2020'),
-      findsOneWidget,
+    expect(find.text('Cotisation expirée'), findsOneWidget);
+    expect(find.text('31 janvier 2020'), findsOneWidget);
+  });
+
+  testWidgets('fits a small screen with large text', (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    final store = MemoryStore(credentials);
+    await start(
+      tester,
+      store,
+      (_) async => meResponse({
+        'surname': 'Marie-Antoinette',
+        'name': 'de la Rochefoucauld-Montmorency',
+        'status': {'id': 1, 'label': 'Active member'},
+        'active': false,
+        'email': 'marie-antoinette.de-la-rochefoucauld@example.org',
+        'due_date': '2020-01-31',
+      }),
     );
+    expect(find.text('Inactive account'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byTooltip('Sign out'));
+    await tester.pumpAndSettle();
+    expect(find.text('Connect to Galette'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

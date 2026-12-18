@@ -4,11 +4,10 @@ import 'l10n/app_localizations.dart';
 import 'screens/login_screen.dart';
 import 'screens/profile_screen.dart';
 import 'session/session.dart';
+import 'theme.dart';
 
 class GaletteApp extends StatelessWidget {
   const GaletteApp({super.key, required this.session});
-
-  static const _galetteColor = Color(0xFFFFB619);
 
   final Session session;
 
@@ -18,15 +17,8 @@ class GaletteApp extends StatelessWidget {
       title: 'Galette',
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: _galetteColor),
-      ),
-      darkTheme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: _galetteColor,
-          brightness: Brightness.dark,
-        ),
-      ),
+      theme: galetteTheme(Brightness.light),
+      darkTheme: galetteTheme(Brightness.dark),
       home: ListenableBuilder(
         listenable: session,
         builder: (context, _) {
