@@ -1,0 +1,39 @@
+# Galette mobile
+
+Mobile application for [Galette](https://galette.eu), built with [Flutter](https://flutter.dev).
+
+It is meant to rely on the Galette REST API (`/api/v1`), which is still under
+development and behind the `api` feature flag.
+
+## Requirements
+
+- Flutter 3.50 or later (stable channel)
+- Android SDK: platform 36, build-tools 36.0.0, NDK 28.2.13676358
+- JDK 17 or later
+- macOS and Xcode, for iOS builds only
+
+Run `flutter doctor` to check your setup.
+
+## Development
+
+```
+flutter pub get
+flutter run
+```
+
+Before committing:
+
+```
+dart format .
+flutter analyze
+flutter test
+```
+
+## License
+
+Copyright (c) 2026 Johan Cwiklinski
+
+Galette mobile is free software, released under the GNU General Public License,
+version 3 or (at your option) any later version (see [LICENSE](LICENSE)), with
+an [additional permission](LICENSE-EXCEPTION.md) to distribute it through
+application stores. Contributions are accepted under the same terms.
