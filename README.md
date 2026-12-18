@@ -21,6 +21,14 @@ flutter pub get
 flutter run
 ```
 
+Debug builds accept plain `http` addresses, release ones require `https`. To use
+a Galette instance served on your computer from an emulator or a USB device,
+forward its port, then sign in to `http://127.0.0.1:<port>`:
+
+```
+adb reverse tcp:<port> tcp:<port>
+```
+
 Before committing:
 
 ```
