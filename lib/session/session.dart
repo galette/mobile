@@ -3,6 +3,8 @@ import 'package:http/http.dart' as http;
 
 import '../api/galette_api.dart';
 import '../api/member.dart';
+import '../api/oauth.dart';
+import 'browser.dart';
 import 'credentials_store.dart';
 
 /// The token could not be stored on the device.
@@ -10,12 +12,22 @@ class StorageException implements Exception {
   const StorageException();
 }
 
+/// The instance does not let applications sign members in.
+class OAuthUnavailable implements Exception {
+  const OAuthUnavailable();
+}
+
 /// The instance the user is connected to, if any.
 class Session extends ChangeNotifier {
-  Session({required this._store, required this._client});
+  Session({
+    required this._store,
+    required this._client,
+    this._browser = systemBrowser,
+  });
 
   final CredentialsStore _store;
   final http.Client _client;
+  final Browser _browser;
 
   bool _restored = false;
   GaletteApi? _api;
@@ -34,7 +46,7 @@ class Session extends ChangeNotifier {
     try {
       final credentials = await _store.read();
       if (credentials != null) {
-        _api = GaletteApi(_client, credentials);
+        _api = _createApi(credentials);
       }
     } catch (_) {
       // unreadable credentials (lost key, corrupted entry): sign in again
@@ -44,9 +56,40 @@ class Session extends ChangeNotifier {
     notifyListeners();
   }
 
+  GaletteApi _createApi(Credentials credentials) {
+    late final GaletteApi api;
+    api = GaletteApi(
+      _client,
+      credentials,
+      onRefreshed: (renewed) async {
+        // signed out meanwhile: nothing must be stored again
+        if (!identical(api, _api)) {
+          return;
+        }
+        try {
+          await _store.write(renewed);
+        } catch (_) {
+          // still usable until the application is closed
+        }
+      },
+    );
+    return api;
+  }
+
+  /// Sign in on the instance itself, with the browser.
+  Future<void> signInWithBrowser(Uri baseUrl) async {
+    final oauth = OAuthApi(_client);
+    if (!await oauth.isAvailable(baseUrl)) {
+      throw const OAuthUnavailable();
+    }
+    final attempt = AuthorizationAttempt(baseUrl);
+    final code = attempt.readCode(await _browser(attempt.url));
+    await signIn(await oauth.exchange(attempt, code));
+  }
+
   /// Check credentials against the instance, then keep them.
   Future<void> signIn(Credentials credentials) async {
-    final api = GaletteApi(_client, credentials);
+    final api = _createApi(credentials);
     final member = await api.getMe();
     try {
       await _store.write(credentials);
@@ -59,6 +102,7 @@ class Session extends ChangeNotifier {
   }
 
   Future<void> signOut() async {
+    final credentials = _api?.credentials;
     try {
       await _store.clear();
     } catch (_) {
@@ -67,5 +111,14 @@ class Session extends ChangeNotifier {
     _api = null;
     _member = null;
     notifyListeners();
+
+    // personal access tokens are managed by the member, from Galette
+    if (credentials?.refreshToken != null) {
+      try {
+        await OAuthApi(_client).revoke(credentials!);
+      } on ApiException {
+        // signing out also works offline: the access expires by itself
+      }
+    }
   }
 }

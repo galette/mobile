@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 
 import 'member.dart';
+import 'oauth.dart';
 
 enum ApiError {
   network,
@@ -24,13 +25,20 @@ class ApiException implements Exception {
   String toString() => 'ApiException: ${error.name}';
 }
 
-/// Address of an instance and the personal access token to use on it.
+/// Address of an instance and the token to use on it.
 class Credentials {
-  const Credentials({required this.baseUrl, required this.token});
+  const Credentials({
+    required this.baseUrl,
+    required this.token,
+    this.refreshToken,
+  });
 
   /// Root of the instance, without any trailing slash.
   final Uri baseUrl;
   final String token;
+
+  /// Renews the token once expired; null for a personal access token.
+  final String? refreshToken;
 }
 
 /// Get the root of an instance from what the user typed or pasted.
@@ -65,17 +73,76 @@ Uri? parseInstanceUrl(String input, {bool allowHttp = false}) {
   );
 }
 
+const defaultTimeout = Duration(seconds: 15);
+
+/// Send a request, any failure to get an answer being a network error.
+Future<http.Response> sendRequest(
+  http.Client client,
+  http.Request request,
+  Duration timeout,
+) async {
+  // credentials must not be sent anywhere else than the given address
+  request.followRedirects = false;
+  try {
+    return await client
+        .send(request)
+        .then(http.Response.fromStream)
+        .timeout(timeout);
+  } on TimeoutException {
+    throw const ApiException(ApiError.network);
+  } on http.ClientException {
+    throw const ApiException(ApiError.network);
+  } on IOException {
+    // TLS failures, that http does not wrap
+    throw const ApiException(ApiError.network);
+  }
+}
+
+/// Read the object a successful response contains.
+Map<String, dynamic> readJson(http.Response response) {
+  switch (response.statusCode) {
+    case 200:
+      break;
+    case 401:
+      throw const ApiException(ApiError.unauthorized);
+    case 403:
+      throw const ApiException(ApiError.forbidden);
+    case 429:
+      throw const ApiException(ApiError.throttled);
+    case >= 500:
+      throw const ApiException(ApiError.server);
+    default:
+      throw const ApiException(ApiError.unavailable);
+  }
+
+  try {
+    return jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
+  } on FormatException {
+    throw const ApiException(ApiError.unavailable);
+  } on TypeError {
+    throw const ApiException(ApiError.unavailable);
+  }
+}
+
 /// Client of the Galette REST API.
 class GaletteApi {
-  const GaletteApi(
+  GaletteApi(
     this._client,
     this._credentials, {
-    this.timeout = const Duration(seconds: 15),
+    this.timeout = defaultTimeout,
+    this.onRefreshed,
   });
 
   final http.Client _client;
-  final Credentials _credentials;
   final Duration timeout;
+
+  /// Called with the new credentials each time the token is renewed.
+  final Future<void> Function(Credentials credentials)? onRefreshed;
+
+  Credentials _credentials;
+  Future<void>? _refreshing;
+
+  Credentials get credentials => _credentials;
 
   /// The member who owns the token.
   Future<Member> getMe() async {
@@ -90,52 +157,36 @@ class GaletteApi {
   }
 
   Future<Map<String, dynamic>> _get(String path) async {
-    final request =
-        http.Request('GET', Uri.parse('${_credentials.baseUrl}/api/v1$path'))
-          // the token must not be sent anywhere else than the given address
-          ..followRedirects = false
-          ..headers.addAll({
-            'Accept': 'application/json',
-            'Authorization': 'Bearer ${_credentials.token}',
-          });
-
-    final http.Response response;
-    try {
-      response = await _client
-          .send(request)
-          .then(http.Response.fromStream)
-          .timeout(timeout);
-    } on TimeoutException {
-      throw const ApiException(ApiError.network);
-    } on http.ClientException {
-      throw const ApiException(ApiError.network);
-    } on IOException {
-      // TLS failures, that http does not wrap
-      throw const ApiException(ApiError.network);
+    final used = _credentials;
+    var response = await _send(path);
+    if (response.statusCode == 401 && used.refreshToken != null) {
+      // a refresh token is used once: concurrent requests share the renewal
+      if (identical(used, _credentials)) {
+        await (_refreshing ??= _refresh().whenComplete(
+          () => _refreshing = null,
+        ));
+      }
+      response = await _send(path);
     }
-
-    switch (response.statusCode) {
-      case 200:
-        break;
-      case 401:
-        throw const ApiException(ApiError.unauthorized);
-      case 403:
-        throw const ApiException(ApiError.forbidden);
-      case 429:
-        throw const ApiException(ApiError.throttled);
-      case >= 500:
-        throw const ApiException(ApiError.server);
-      default:
-        throw const ApiException(ApiError.unavailable);
-    }
-
-    try {
-      return jsonDecode(utf8.decode(response.bodyBytes))
-          as Map<String, dynamic>;
-    } on FormatException {
-      throw const ApiException(ApiError.unavailable);
-    } on TypeError {
-      throw const ApiException(ApiError.unavailable);
-    }
+    return readJson(response);
   }
+
+  Future<void> _refresh() async {
+    final renewed = await OAuthApi(
+      _client,
+      timeout: timeout,
+    ).refresh(_credentials.baseUrl, _credentials.refreshToken!);
+    _credentials = renewed;
+    await onRefreshed?.call(renewed);
+  }
+
+  Future<http.Response> _send(String path) => sendRequest(
+    _client,
+    http.Request('GET', Uri.parse('${_credentials.baseUrl}/api/v1$path'))
+      ..headers.addAll({
+        'Accept': 'application/json',
+        'Authorization': 'Bearer ${_credentials.token}',
+      }),
+    timeout,
+  );
 }

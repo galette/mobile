@@ -2,7 +2,9 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../api/galette_api.dart';
+import '../api/oauth.dart';
 import '../l10n/app_localizations.dart';
+import '../session/browser.dart';
 import '../session/session.dart';
 import 'error_message.dart';
 
@@ -19,6 +21,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _form = GlobalKey<FormState>();
   final _url = TextEditingController();
   final _token = TextEditingController();
+  bool _useToken = false;
   bool _showToken = false;
   bool _busy = false;
   String? _error;
@@ -46,13 +49,26 @@ class _LoginScreenState extends State<LoginScreen> {
 
     String? error;
     try {
-      await widget.session.signIn(
-        Credentials(baseUrl: _parseUrl(_url.text)!, token: _token.text.trim()),
-      );
+      final url = _parseUrl(_url.text)!;
+      await (_useToken
+          ? widget.session.signIn(
+              Credentials(baseUrl: url, token: _token.text.trim()),
+            )
+          : widget.session.signInWithBrowser(url));
     } on ApiException catch (e) {
-      error = errorMessage(l10n, e.error);
+      error = !_useToken && e.error == ApiError.unauthorized
+          ? l10n.errorSignIn
+          : errorMessage(l10n, e.error);
     } on StorageException {
       error = l10n.errorStorage;
+    } on OAuthUnavailable {
+      error = l10n.errorOAuthUnavailable;
+    } on AuthorizationRefused {
+      error = l10n.errorRefused;
+    } on BrowserException {
+      error = l10n.errorBrowser;
+    } on BrowserCancelled {
+      // the user knows
     }
     // once signed in, this screen has been replaced
     if (mounted) {
@@ -85,7 +101,10 @@ class _LoginScreenState extends State<LoginScreen> {
                       controller: _url,
                       enabled: !_busy,
                       keyboardType: TextInputType.url,
-                      textInputAction: TextInputAction.next,
+                      textInputAction: _useToken
+                          ? TextInputAction.next
+                          : TextInputAction.done,
+                      onFieldSubmitted: _useToken ? null : (_) => _submit(),
                       autocorrect: false,
                       decoration: InputDecoration(
                         labelText: l10n.instanceUrl,
@@ -102,37 +121,41 @@ class _LoginScreenState extends State<LoginScreen> {
                             : null;
                       },
                     ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      key: const Key('token'),
-                      controller: _token,
-                      enabled: !_busy,
-                      obscureText: !_showToken,
-                      autocorrect: false,
-                      enableSuggestions: false,
-                      textInputAction: TextInputAction.done,
-                      onFieldSubmitted: (_) => _submit(),
-                      decoration: InputDecoration(
-                        labelText: l10n.apiToken,
-                        helperText: l10n.apiTokenHelp,
-                        helperMaxLines: 3,
-                        border: const OutlineInputBorder(),
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            _showToken
-                                ? Icons.visibility_off
-                                : Icons.visibility,
+                    if (_useToken) ...[
+                      const SizedBox(height: 16),
+                      TextFormField(
+                        key: const Key('token'),
+                        controller: _token,
+                        enabled: !_busy,
+                        obscureText: !_showToken,
+                        autocorrect: false,
+                        enableSuggestions: false,
+                        textInputAction: TextInputAction.done,
+                        onFieldSubmitted: (_) => _submit(),
+                        decoration: InputDecoration(
+                          labelText: l10n.apiToken,
+                          helperText: l10n.apiTokenHelp,
+                          helperMaxLines: 3,
+                          border: const OutlineInputBorder(),
+                          suffixIcon: IconButton(
+                            icon: Icon(
+                              _showToken
+                                  ? Icons.visibility_off
+                                  : Icons.visibility,
+                            ),
+                            tooltip: _showToken
+                                ? l10n.hideToken
+                                : l10n.showToken,
+                            onPressed: () =>
+                                setState(() => _showToken = !_showToken),
                           ),
-                          tooltip: _showToken ? l10n.hideToken : l10n.showToken,
-                          onPressed: () =>
-                              setState(() => _showToken = !_showToken),
                         ),
+                        validator: (value) =>
+                            value == null || value.trim().isEmpty
+                            ? l10n.fieldRequired
+                            : null,
                       ),
-                      validator: (value) =>
-                          value == null || value.trim().isEmpty
-                          ? l10n.fieldRequired
-                          : null,
-                    ),
+                    ],
                     if (_error case final error?) ...[
                       const SizedBox(height: 16),
                       Semantics(
@@ -152,6 +175,16 @@ class _LoginScreenState extends State<LoginScreen> {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : Text(l10n.signIn),
+                    ),
+                    const SizedBox(height: 8),
+                    TextButton(
+                      onPressed: _busy
+                          ? null
+                          : () => setState(() {
+                              _useToken = !_useToken;
+                              _error = null;
+                            }),
+                      child: Text(_useToken ? l10n.useBrowser : l10n.useToken),
                     ),
                   ],
                 ),

@@ -9,6 +9,22 @@ final credentials = Credentials(
   token: 'gal_test',
 );
 
+final oauthCredentials = Credentials(
+  baseUrl: Uri.parse('https://galette.example.org'),
+  token: 'gal_old',
+  refreshToken: 'refresh_old',
+);
+
+http.Response tokenResponse(String suffix) => http.Response(
+  jsonEncode({
+    'token_type': 'Bearer',
+    'expires_in': 3600,
+    'access_token': 'gal_$suffix',
+    'refresh_token': 'refresh_$suffix',
+  }),
+  200,
+);
+
 class MemoryStore implements CredentialsStore {
   MemoryStore([this.value]);
 

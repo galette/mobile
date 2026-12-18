@@ -32,6 +32,7 @@ class SecureCredentialsStore implements CredentialsStore {
     return Credentials(
       baseUrl: Uri.parse(json['url'] as String),
       token: json['token'] as String,
+      refreshToken: json['refresh_token'] as String?,
     );
   }
 
@@ -42,6 +43,7 @@ class SecureCredentialsStore implements CredentialsStore {
     value: jsonEncode({
       'url': credentials.baseUrl.toString(),
       'token': credentials.token,
+      'refresh_token': ?credentials.refreshToken,
     }),
   );
 

@@ -5,6 +5,9 @@ Mobile application for [Galette](https://galette.eu), built with [Flutter](https
 It is meant to rely on the Galette REST API (`/api/v1`), which is still under
 development and behind the `api` feature flag.
 
+Members sign in on their own Galette, in the browser (OAuth 2, `api-oauth2`
+feature flag); using a personal API token is also possible.
+
 ## Requirements
 
 - Flutter 3.50 or later (stable channel)

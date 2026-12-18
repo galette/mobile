@@ -1,0 +1,229 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:galette/api/galette_api.dart';
+import 'package:galette/api/oauth.dart';
+import 'package:galette/app.dart';
+import 'package:galette/session/browser.dart';
+import 'package:galette/session/session.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'helpers.dart';
+
+/// A Galette instance: one valid pair of tokens at a time.
+class FakeInstance {
+  String valid = 'new';
+  String? challenge;
+  int refreshes = 0;
+  final revoked = <String>[];
+  bool offline = false;
+
+  Future<http.Response> call(http.Request request) async {
+    if (offline) {
+      throw http.ClientException('offline');
+    }
+    switch (request.url.path) {
+      case '/api/v1/me':
+        return request.headers['Authorization'] == 'Bearer gal_$valid'
+            ? meResponse({'surname': 'Zoé'})
+            : http.Response('{}', 401);
+      case '/api/v1/oauth/revoke':
+        revoked.add(request.bodyFields['token']!);
+        return http.Response('', 200);
+      case '/api/v1/oauth/token':
+        final body = request.bodyFields;
+        expect(body['client_id'], 'galette-mobile');
+        if (body['grant_type'] == 'refresh_token') {
+          refreshes++;
+          if (body['refresh_token'] != 'refresh_old') {
+            return http.Response('{"error": "invalid_grant"}', 400);
+          }
+          return tokenResponse(valid = 'renewed');
+        }
+        if (body['code'] != 'the-code') {
+          return http.Response('{"error": "unsupported_grant_type"}', 400);
+        }
+        final hash = sha256.convert(ascii.encode(body['code_verifier']!));
+        expect(base64Url.encode(hash.bytes).replaceAll('=', ''), challenge);
+        return tokenResponse(valid);
+    }
+    return http.Response('', 404);
+  }
+
+  /// The member agrees.
+  Future<String> browser(Uri url) async {
+    expect(url.path, '/oauth/authorize');
+    final params = url.queryParameters;
+    expect(params['code_challenge_method'], 'S256');
+    challenge = params['code_challenge'];
+    return Uri.parse(params['redirect_uri']!)
+        .replace(
+          queryParameters: {'code': 'the-code', 'state': params['state']},
+        )
+        .toString();
+  }
+}
+
+void main() {
+  late FakeInstance instance;
+  late MemoryStore store;
+
+  setUp(() {
+    instance = FakeInstance();
+    store = MemoryStore();
+  });
+
+  Future<void> start(WidgetTester tester, {Browser? browser}) async {
+    final session = Session(
+      store: store,
+      client: MockClient(instance.call),
+      browser: browser ?? instance.browser,
+    );
+    addTearDown(session.dispose);
+    await session.restore();
+    await tester.pumpWidget(GaletteApp(session: session));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> signIn(WidgetTester tester) async {
+    await tester.enterText(find.byKey(const Key('url')), 'example.org');
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('signs in with the browser, and revokes on sign out', (
+    tester,
+  ) async {
+    await start(tester);
+    await signIn(tester);
+    expect(find.text('Zoé'), findsOneWidget);
+    expect(store.value!.refreshToken, 'refresh_new');
+
+    await tester.tap(find.byTooltip('Sign out'));
+    await tester.pumpAndSettle();
+    expect(find.text('Connect to Galette'), findsOneWidget);
+    expect(store.value, isNull);
+    expect(instance.revoked, ['gal_new']);
+  });
+
+  testWidgets('signs out offline', (tester) async {
+    await start(tester);
+    await signIn(tester);
+    instance.offline = true;
+    await tester.tap(find.byTooltip('Sign out'));
+    await tester.pumpAndSettle();
+    expect(find.text('Connect to Galette'), findsOneWidget);
+    expect(store.value, isNull);
+  });
+
+  for (final (name, browser, message) in <(String, Browser, String?)>[
+    ('closed', (_) => throw const BrowserCancelled(), null),
+    (
+      'missing',
+      (_) => throw const BrowserException(),
+      'Unable to open the browser.',
+    ),
+    (
+      'refusing',
+      (url) async =>
+          'eu.galette:/oauth?error=access_denied'
+          '&state=${url.queryParameters['state']}',
+      'Access to your account was not granted.',
+    ),
+    (
+      'answering to something else',
+      (_) async => 'eu.galette:/oauth?code=the-code&state=other',
+      'Access to your account was not granted.',
+    ),
+    (
+      'giving a wrong code',
+      (url) async =>
+          'eu.galette:/oauth?code=wrong&state=${url.queryParameters['state']}',
+      'Signing in did not complete. Try again.',
+    ),
+  ]) {
+    testWidgets('does not sign in with a browser $name', (tester) async {
+      await start(tester, browser: browser);
+      await signIn(tester);
+      expect(find.text('Connect to Galette'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      if (message != null) {
+        expect(find.text(message), findsOneWidget);
+      }
+      expect(store.value, isNull);
+    });
+  }
+
+  testWidgets('does not open the browser when OAuth is not available', (
+    tester,
+  ) async {
+    final session = Session(
+      store: store,
+      client: MockClient((_) async => http.Response('', 404)),
+      browser: (_) => fail('no browser expected'),
+    );
+    addTearDown(session.dispose);
+    await session.restore();
+    await tester.pumpWidget(GaletteApp(session: session));
+    await tester.pumpAndSettle();
+    await signIn(tester);
+    expect(find.textContaining('is not available at'), findsOneWidget);
+  });
+
+  testWidgets('renews an expired access, and keeps it', (tester) async {
+    store.value = oauthCredentials;
+    await start(tester);
+    expect(find.text('Zoé'), findsOneWidget);
+    expect(store.value!.token, 'gal_renewed');
+    expect(store.value!.refreshToken, 'refresh_renewed');
+  });
+
+  testWidgets('asks to sign in again when the renewal is refused', (
+    tester,
+  ) async {
+    store.value = Credentials(
+      baseUrl: oauthCredentials.baseUrl,
+      token: 'gal_old',
+      refreshToken: 'refresh_revoked',
+    );
+    await start(tester);
+    expect(find.text('Sign in again'), findsOneWidget);
+    expect(instance.refreshes, 1);
+  });
+
+  test('concurrent requests renew the access once', () async {
+    final api = GaletteApi(MockClient(instance.call), oauthCredentials);
+    await Future.wait([api.getMe(), api.getMe(), api.getMe()]);
+    expect(instance.refreshes, 1);
+    expect(api.credentials.token, 'gal_renewed');
+  });
+
+  test('does not store renewed credentials after signing out', () async {
+    store.value = oauthCredentials;
+    final session = Session(
+      store: store,
+      client: MockClient(instance.call),
+      browser: instance.browser,
+    );
+    addTearDown(session.dispose);
+    await session.restore();
+    final loading = session.api!.getMe();
+    await session.signOut();
+    await loading;
+    expect(store.value, isNull);
+  });
+
+  test('every attempt is different', () {
+    final url = Uri.parse('https://example.org/galette');
+    final first = AuthorizationAttempt(url).url;
+    final second = AuthorizationAttempt(url).url;
+    expect(first.path, '/galette/oauth/authorize');
+    for (final name in ['state', 'code_challenge']) {
+      expect(first.queryParameters[name], hasLength(43));
+      expect(first.queryParameters[name], isNot(second.queryParameters[name]));
+    }
+  });
+}

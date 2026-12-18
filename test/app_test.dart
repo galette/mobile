@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:galette/app.dart';
+import 'package:galette/session/browser.dart';
 import 'package:galette/session/session.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -10,9 +11,14 @@ import 'helpers.dart';
 Future<void> start(
   WidgetTester tester,
   MemoryStore store,
-  MockClientHandler handler,
-) async {
-  final session = Session(store: store, client: MockClient(handler));
+  MockClientHandler handler, {
+  Browser? browser,
+}) async {
+  final session = Session(
+    store: store,
+    client: MockClient(handler),
+    browser: browser ?? (_) => fail('no browser expected'),
+  );
   addTearDown(session.dispose);
   await session.restore();
   await tester.pumpWidget(GaletteApp(session: session));
@@ -21,6 +27,8 @@ Future<void> start(
 
 Future<void> signIn(WidgetTester tester, {String url = 'example.org'}) async {
   await tester.enterText(find.byKey(const Key('url')), url);
+  await tester.tap(find.text('Use an API token'));
+  await tester.pumpAndSettle();
   await tester.enterText(find.byKey(const Key('token')), ' gal_typed ');
   await tester.tap(find.text('Sign in'));
   await tester.pumpAndSettle();
@@ -63,6 +71,11 @@ void main() {
     await start(tester, MemoryStore(), (_) => fail('no request expected'));
     await tester.tap(find.text('Sign in'));
     await tester.pumpAndSettle();
+    expect(find.text('This field is required.'), findsOneWidget);
+    await tester.tap(find.text('Use an API token'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
     expect(find.text('This field is required.'), findsNWidgets(2));
   });
 
@@ -71,7 +84,7 @@ void main() {
     await start(tester, store, (_) async => http.Response('{}', 401));
     await signIn(tester);
     expect(
-      find.text('This token is invalid, has expired or has been revoked.'),
+      find.text('Your access is invalid, has expired or has been revoked.'),
       findsOneWidget,
     );
     expect(store.value, isNull);
@@ -83,7 +96,7 @@ void main() {
     store.failing = true;
     await signIn(tester);
     expect(
-      find.text('Unable to store the token securely on this device.'),
+      find.text('Unable to access the secure storage of this device.'),
       findsOneWidget,
     );
   });
