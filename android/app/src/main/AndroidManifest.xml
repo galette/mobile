@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
-    <!-- No backup: the API token is encrypted with a key that stays on the device -->
+    <!-- No backup: tokens are encrypted with a key that stays on the device -->
     <application
         android:label="Galette"
         android:allowBackup="false"

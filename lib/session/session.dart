@@ -32,6 +32,7 @@ class Session extends ChangeNotifier {
   bool _restored = false;
   GaletteApi? _api;
   Member? _member;
+  Uri? _lastAddress;
 
   /// False until stored credentials have been looked for.
   bool get restored => _restored;
@@ -42,8 +43,12 @@ class Session extends ChangeNotifier {
   /// Member got while signing in, null after a restoration.
   Member? get member => _member;
 
+  /// Last instance used, kept once signed out.
+  Uri? get lastAddress => _lastAddress;
+
   Future<void> restore() async {
     try {
+      _lastAddress = await _store.readAddress();
       final credentials = await _store.read();
       if (credentials != null) {
         _api = _createApi(credentials);
@@ -98,6 +103,7 @@ class Session extends ChangeNotifier {
     }
     _api = api;
     _member = member;
+    _lastAddress = credentials.baseUrl;
     notifyListeners();
   }
 
@@ -112,10 +118,9 @@ class Session extends ChangeNotifier {
     _member = null;
     notifyListeners();
 
-    // personal access tokens are managed by the member, from Galette
-    if (credentials?.refreshToken != null) {
+    if (credentials != null) {
       try {
-        await OAuthApi(_client).revoke(credentials!);
+        await OAuthApi(_client).revoke(credentials);
       } on ApiException {
         // signing out also works offline: the access expires by itself
       }

@@ -19,17 +19,16 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _form = GlobalKey<FormState>();
-  final _url = TextEditingController();
-  final _token = TextEditingController();
-  bool _useToken = false;
-  bool _showToken = false;
+  // the last one used: signing in again must not require typing it
+  late final _url = TextEditingController(
+    text: widget.session.lastAddress?.toString(),
+  );
   bool _busy = false;
   String? _error;
 
   @override
   void dispose() {
     _url.dispose();
-    _token.dispose();
     super.dispose();
   }
 
@@ -49,14 +48,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
     String? error;
     try {
-      final url = _parseUrl(_url.text)!;
-      await (_useToken
-          ? widget.session.signIn(
-              Credentials(baseUrl: url, token: _token.text.trim()),
-            )
-          : widget.session.signInWithBrowser(url));
+      await widget.session.signInWithBrowser(_parseUrl(_url.text)!);
     } on ApiException catch (e) {
-      error = !_useToken && e.error == ApiError.unauthorized
+      error = e.error == ApiError.unauthorized
           ? l10n.errorSignIn
           : errorMessage(l10n, e.error);
     } on StorageException {
@@ -101,10 +95,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       controller: _url,
                       enabled: !_busy,
                       keyboardType: TextInputType.url,
-                      textInputAction: _useToken
-                          ? TextInputAction.next
-                          : TextInputAction.done,
-                      onFieldSubmitted: _useToken ? null : (_) => _submit(),
+                      textInputAction: TextInputAction.done,
+                      onFieldSubmitted: (_) => _submit(),
                       autocorrect: false,
                       decoration: InputDecoration(
                         labelText: l10n.instanceUrl,
@@ -121,41 +113,6 @@ class _LoginScreenState extends State<LoginScreen> {
                             : null;
                       },
                     ),
-                    if (_useToken) ...[
-                      const SizedBox(height: 16),
-                      TextFormField(
-                        key: const Key('token'),
-                        controller: _token,
-                        enabled: !_busy,
-                        obscureText: !_showToken,
-                        autocorrect: false,
-                        enableSuggestions: false,
-                        textInputAction: TextInputAction.done,
-                        onFieldSubmitted: (_) => _submit(),
-                        decoration: InputDecoration(
-                          labelText: l10n.apiToken,
-                          helperText: l10n.apiTokenHelp,
-                          helperMaxLines: 3,
-                          border: const OutlineInputBorder(),
-                          suffixIcon: IconButton(
-                            icon: Icon(
-                              _showToken
-                                  ? Icons.visibility_off
-                                  : Icons.visibility,
-                            ),
-                            tooltip: _showToken
-                                ? l10n.hideToken
-                                : l10n.showToken,
-                            onPressed: () =>
-                                setState(() => _showToken = !_showToken),
-                          ),
-                        ),
-                        validator: (value) =>
-                            value == null || value.trim().isEmpty
-                            ? l10n.fieldRequired
-                            : null,
-                      ),
-                    ],
                     if (_error case final error?) ...[
                       const SizedBox(height: 16),
                       Semantics(
@@ -175,16 +132,6 @@ class _LoginScreenState extends State<LoginScreen> {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : Text(l10n.signIn),
-                    ),
-                    const SizedBox(height: 8),
-                    TextButton(
-                      onPressed: _busy
-                          ? null
-                          : () => setState(() {
-                              _useToken = !_useToken;
-                              _error = null;
-                            }),
-                      child: Text(_useToken ? l10n.useBrowser : l10n.useToken),
                     ),
                   ],
                 ),

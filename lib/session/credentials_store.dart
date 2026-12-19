@@ -8,7 +8,12 @@ import '../api/galette_api.dart';
 abstract interface class CredentialsStore {
   Future<Credentials?> read();
   Future<void> write(Credentials credentials);
+
+  /// Forget the tokens, but not the address.
   Future<void> clear();
+
+  /// Address of the last instance used.
+  Future<Uri?> readAddress();
 }
 
 /// Keeps credentials encrypted by the system (Android Keystore, iOS Keychain).
@@ -24,16 +29,29 @@ class SecureCredentialsStore implements CredentialsStore {
 
   @override
   Future<Credentials?> read() async {
-    final value = await _storage.read(key: _key);
-    if (value == null) {
-      return null;
+    if (await _readEntry() case {
+      'url': final String url,
+      'token': final String token,
+      'refresh_token': final String refreshToken,
+    }) {
+      return Credentials(
+        baseUrl: Uri.parse(url),
+        token: token,
+        refreshToken: refreshToken,
+      );
     }
-    final json = jsonDecode(value) as Map<String, dynamic>;
-    return Credentials(
-      baseUrl: Uri.parse(json['url'] as String),
-      token: json['token'] as String,
-      refreshToken: json['refresh_token'] as String?,
-    );
+    return null;
+  }
+
+  @override
+  Future<Uri?> readAddress() async => switch (await _readEntry()) {
+    {'url': final String url} => Uri.parse(url),
+    _ => null,
+  };
+
+  Future<Object?> _readEntry() async {
+    final value = await _storage.read(key: _key);
+    return value == null ? null : jsonDecode(value);
   }
 
   // a single entry: an address never goes with the token of another one
@@ -43,10 +61,23 @@ class SecureCredentialsStore implements CredentialsStore {
     value: jsonEncode({
       'url': credentials.baseUrl.toString(),
       'token': credentials.token,
-      'refresh_token': ?credentials.refreshToken,
+      'refresh_token': credentials.refreshToken,
     }),
   );
 
   @override
-  Future<void> clear() => _storage.delete(key: _key);
+  Future<void> clear() async {
+    Uri? address;
+    try {
+      address = await readAddress();
+    } catch (_) {
+      // unreadable: nothing to keep
+    }
+    await (address == null
+        ? _storage.delete(key: _key)
+        : _storage.write(
+            key: _key,
+            value: jsonEncode({'url': address.toString()}),
+          ));
+  }
 }

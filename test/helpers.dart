@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 final credentials = Credentials(
   baseUrl: Uri.parse('https://galette.example.org'),
   token: 'gal_test',
+  refreshToken: 'refresh_test',
 );
 
 final oauthCredentials = Credentials(
@@ -25,10 +26,22 @@ http.Response tokenResponse(String suffix) => http.Response(
   200,
 );
 
+/// The member agrees.
+Future<String> agree(Uri url) async =>
+    Uri.parse(url.queryParameters['redirect_uri']!)
+        .replace(
+          queryParameters: {
+            'code': 'the-code',
+            'state': url.queryParameters['state'],
+          },
+        )
+        .toString();
+
 class MemoryStore implements CredentialsStore {
-  MemoryStore([this.value]);
+  MemoryStore([this.value]) : address = value?.baseUrl;
 
   Credentials? value;
+  Uri? address;
   bool failing = false;
 
   void _check() {
@@ -47,12 +60,19 @@ class MemoryStore implements CredentialsStore {
   Future<void> write(Credentials credentials) async {
     _check();
     value = credentials;
+    address = credentials.baseUrl;
   }
 
   @override
   Future<void> clear() async {
     _check();
     value = null;
+  }
+
+  @override
+  Future<Uri?> readAddress() async {
+    _check();
+    return address;
   }
 }
 

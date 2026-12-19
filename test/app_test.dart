@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:galette/app.dart';
-import 'package:galette/session/browser.dart';
 import 'package:galette/session/session.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -11,13 +10,21 @@ import 'helpers.dart';
 Future<void> start(
   WidgetTester tester,
   MemoryStore store,
-  MockClientHandler handler, {
-  Browser? browser,
-}) async {
+  MockClientHandler handler,
+) async {
   final session = Session(
     store: store,
-    client: MockClient(handler),
-    browser: browser ?? (_) => fail('no browser expected'),
+    client: MockClient(
+      (request) async => switch (request.url.path) {
+        '/oauth/token' =>
+          request.bodyFields['code'] == null
+              ? http.Response('{}', 400)
+              : tokenResponse('new'),
+        '/oauth/revoke' => http.Response('', 200),
+        _ => await handler(request),
+      },
+    ),
+    browser: agree,
   );
   addTearDown(session.dispose);
   await session.restore();
@@ -27,9 +34,6 @@ Future<void> start(
 
 Future<void> signIn(WidgetTester tester, {String url = 'example.org'}) async {
   await tester.enterText(find.byKey(const Key('url')), url);
-  await tester.tap(find.text('Use an API token'));
-  await tester.pumpAndSettle();
-  await tester.enterText(find.byKey(const Key('token')), ' gal_typed ');
   await tester.tap(find.text('Sign in'));
   await tester.pumpAndSettle();
 }
@@ -58,7 +62,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Phone'), findsNothing);
-    expect(store.value!.token, 'gal_typed');
+    expect(store.value!.token, 'gal_new');
     expect(store.value!.baseUrl.toString(), 'https://example.org');
 
     await tester.tap(find.byTooltip('Sign out'));
@@ -72,11 +76,6 @@ void main() {
     await tester.tap(find.text('Sign in'));
     await tester.pumpAndSettle();
     expect(find.text('This field is required.'), findsOneWidget);
-    await tester.tap(find.text('Use an API token'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Sign in'));
-    await tester.pumpAndSettle();
-    expect(find.text('This field is required.'), findsNWidgets(2));
   });
 
   testWidgets('does not keep a refused token', (tester) async {
@@ -84,7 +83,7 @@ void main() {
     await start(tester, store, (_) async => http.Response('{}', 401));
     await signIn(tester);
     expect(
-      find.text('Your access is invalid, has expired or has been revoked.'),
+      find.text('Signing in did not complete. Try again.'),
       findsOneWidget,
     );
     expect(store.value, isNull);

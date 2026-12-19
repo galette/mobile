@@ -1,0 +1,42 @@
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:galette/session/credentials_store.dart';
+
+import 'helpers.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  const store = SecureCredentialsStore();
+
+  test('keeps credentials, then only the address once cleared', () async {
+    FlutterSecureStorage.setMockInitialValues({});
+    expect(await store.read(), isNull);
+    expect(await store.readAddress(), isNull);
+
+    await store.write(credentials);
+    final kept = await store.read();
+    expect(kept!.baseUrl, credentials.baseUrl);
+    expect(kept.token, 'gal_test');
+    expect(kept.refreshToken, 'refresh_test');
+
+    await store.clear();
+    expect(await store.read(), isNull);
+    expect(await store.readAddress(), credentials.baseUrl);
+    final entries = await const FlutterSecureStorage().readAll();
+    expect(entries.values.single, '{"url":"https://galette.example.org"}');
+  });
+
+  test('asks to sign in again instead of using an API token', () async {
+    FlutterSecureStorage.setMockInitialValues({
+      'credentials': '{"url":"https://example.org","token":"gal_personal"}',
+    });
+    expect(await store.read(), isNull);
+    expect((await store.readAddress()).toString(), 'https://example.org');
+  });
+
+  test('clears an unreadable entry', () async {
+    FlutterSecureStorage.setMockInitialValues({'credentials': 'corrupted'});
+    await store.clear();
+    expect(await const FlutterSecureStorage().readAll(), isEmpty);
+  });
+}

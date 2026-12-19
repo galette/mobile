@@ -25,20 +25,20 @@ class ApiException implements Exception {
   String toString() => 'ApiException: ${error.name}';
 }
 
-/// Address of an instance and the token to use on it.
+/// Address of an instance and the tokens to use on it.
 class Credentials {
   const Credentials({
     required this.baseUrl,
     required this.token,
-    this.refreshToken,
+    required this.refreshToken,
   });
 
   /// Root of the instance, without any trailing slash.
   final Uri baseUrl;
   final String token;
 
-  /// Renews the token once expired; null for a personal access token.
-  final String? refreshToken;
+  /// Renews the token once expired.
+  final String refreshToken;
 }
 
 /// Get the root of an instance from what the user typed or pasted.
@@ -159,7 +159,7 @@ class GaletteApi {
   Future<Map<String, dynamic>> _get(String path) async {
     final used = _credentials;
     var response = await _send(path);
-    if (response.statusCode == 401 && used.refreshToken != null) {
+    if (response.statusCode == 401) {
       // a refresh token is used once: concurrent requests share the renewal
       if (identical(used, _credentials)) {
         await (_refreshing ??= _refresh().whenComplete(
@@ -175,7 +175,7 @@ class GaletteApi {
     final renewed = await OAuthApi(
       _client,
       timeout: timeout,
-    ).refresh(_credentials.baseUrl, _credentials.refreshToken!);
+    ).refresh(_credentials.baseUrl, _credentials.refreshToken);
     _credentials = renewed;
     await onRefreshed?.call(renewed);
   }

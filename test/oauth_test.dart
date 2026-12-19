@@ -59,11 +59,7 @@ class FakeInstance {
     final params = url.queryParameters;
     expect(params['code_challenge_method'], 'S256');
     challenge = params['code_challenge'];
-    return Uri.parse(params['redirect_uri']!)
-        .replace(
-          queryParameters: {'code': 'the-code', 'state': params['state']},
-        )
-        .toString();
+    return agree(url);
   }
 }
 
@@ -107,6 +103,12 @@ void main() {
     expect(find.text('Connect to Galette'), findsOneWidget);
     expect(store.value, isNull);
     expect(instance.revoked, ['gal_new']);
+
+    // the address does not have to be typed again
+    expect(find.text('https://example.org'), findsOneWidget);
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+    expect(find.text('Zoé'), findsOneWidget);
   });
 
   testWidgets('signs out offline', (tester) async {
