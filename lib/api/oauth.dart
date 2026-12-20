@@ -1,0 +1,129 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:crypto/crypto.dart';
+import 'package:http/http.dart' as http;
+
+import 'galette_api.dart';
+
+/// Identifier of this application, the same on every Galette instance.
+const oauthClientId = 'galette-mobile';
+const oauthRedirectScheme = 'eu.galette';
+const oauthRedirectUri = '$oauthRedirectScheme:/oauth';
+
+/// The member, or Galette, refused the access.
+class AuthorizationRefused implements Exception {
+  const AuthorizationRefused();
+}
+
+/// One attempt to sign in: what is sent to the browser, and what is kept to
+/// check that the answer matches.
+class AuthorizationAttempt {
+  AuthorizationAttempt(this.baseUrl)
+    : _state = _random(),
+      _verifier = _random();
+
+  final Uri baseUrl;
+  final String _state;
+  final String _verifier;
+
+  static String _random() {
+    final random = Random.secure();
+    return _encode(List.generate(32, (_) => random.nextInt(256)));
+  }
+
+  static String _encode(List<int> bytes) =>
+      base64Url.encode(bytes).replaceAll('=', '');
+
+  Uri get url => Uri.parse('$baseUrl/oauth/authorize').replace(
+    queryParameters: {
+      'response_type': 'code',
+      'client_id': oauthClientId,
+      'redirect_uri': oauthRedirectUri,
+      'scope': 'read',
+      'state': _state,
+      'code_challenge': _encode(sha256.convert(ascii.encode(_verifier)).bytes),
+      'code_challenge_method': 'S256',
+    },
+  );
+
+  /// Get the authorization code from the address the browser came back to.
+  String readCode(String callback) {
+    final uri = Uri.tryParse(callback);
+    final params = uri?.queryParameters ?? const {};
+    final code = params['code'];
+    // another application may open this address: the state proves it is ours
+    if (params['state'] != _state || code == null || code.isEmpty) {
+      throw const AuthorizationRefused();
+    }
+    return code;
+  }
+}
+
+/// OAuth endpoints of the Galette REST API.
+class OAuthApi {
+  const OAuthApi(this._client, {this.timeout = defaultTimeout});
+
+  final http.Client _client;
+  final Duration timeout;
+
+  /// Whether the instance lets applications sign members in.
+  Future<bool> isAvailable(Uri baseUrl) async {
+    final response = await _post(baseUrl, 'token', const {});
+    return switch (response.statusCode) {
+      // an incomplete request is refused, as long as something handles it
+      400 || 401 => true,
+      429 => throw const ApiException(ApiError.throttled),
+      >= 500 => throw const ApiException(ApiError.server),
+      _ => false,
+    };
+  }
+
+  Future<Credentials> exchange(AuthorizationAttempt attempt, String code) =>
+      _token(attempt.baseUrl, {
+        'grant_type': 'authorization_code',
+        'redirect_uri': oauthRedirectUri,
+        'code_verifier': attempt._verifier,
+        'code': code,
+      });
+
+  Future<Credentials> refresh(Uri baseUrl, String refreshToken) => _token(
+    baseUrl,
+    {'grant_type': 'refresh_token', 'refresh_token': refreshToken},
+  );
+
+  Future<void> revoke(Credentials credentials) =>
+      _post(credentials.baseUrl, 'revoke', {'token': credentials.token});
+
+  Future<Credentials> _token(Uri baseUrl, Map<String, String> body) async {
+    final response = await _post(baseUrl, 'token', body);
+    // code or refresh token refused
+    if (response.statusCode == 400) {
+      throw const ApiException(ApiError.unauthorized);
+    }
+    final json = readJson(response);
+    if (json case {
+      'access_token': final String token,
+      'refresh_token': final String refreshToken,
+    }) {
+      return Credentials(
+        baseUrl: baseUrl,
+        token: token,
+        refreshToken: refreshToken,
+      );
+    }
+    throw const ApiException(ApiError.unavailable);
+  }
+
+  Future<http.Response> _post(
+    Uri baseUrl,
+    String endpoint,
+    Map<String, String> body,
+  ) => sendRequest(
+    _client,
+    http.Request('POST', Uri.parse('$baseUrl/oauth/$endpoint'))
+      ..headers['Accept'] = 'application/json'
+      ..bodyFields = {'client_id': oauthClientId, ...body},
+    timeout,
+  );
+}
