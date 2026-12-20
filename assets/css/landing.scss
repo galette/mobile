@@ -91,142 +91,176 @@
         }
     }
 
-    /** Roadmap: a line of biscuits, then the cards. */
-    .track {
-        position: relative;
-        display: grid;
-        grid-template-columns: repeat(var(--stops), minmax(0, 1fr));
-        gap: 16px;
-        margin-top: 36px;
+    /** Roadmap: one path, from what is in progress to what comes last. */
+    .path,
+    .path ul {
+        margin: 0;
         padding: 0;
         list-style: none;
+    }
 
-        // From the first biscuit to the last one, behind them.
-        &::before {
+    .icon {
+        display: block;
+        flex: none;
+        width: 24px;
+        height: 24px;
+    }
+
+    .stop {
+        position: relative;
+        display: grid;
+        grid-template-columns: 64px minmax(0, 1fr);
+        gap: 32px;
+        padding-bottom: 56px;
+
+        // Up to the next stop, behind the biscuits.
+        &:not(:last-child)::before {
             content: "";
             position: absolute;
-            top: 46px;
-            inset-inline-start: 48px;
-            inset-inline-end: calc(100% / var(--stops) - 60px);
-            height: 4px;
+            top: 0;
+            bottom: 0;
+            inset-inline-start: 30px;
+            width: 4px;
             background: $galette-orange;
         }
 
-        a {
-            position: relative;
-            display: grid;
-            justify-items: start;
-            align-content: start;
-            color: inherit;
-            text-decoration: none;
-
-            &:hover strong {
-                text-decoration: underline;
-            }
+        &:last-child {
+            padding-bottom: 0;
         }
 
-        strong {
-            margin: 12px 0 4px;
-            line-height: 1.25;
+        h2 {
+            margin: 0 0 10px;
         }
     }
 
-    .baking {
-        display: block;
-        width: 96px;
-        height: 96px;
+    .dot {
+        position: relative;
+        display: grid;
+        place-items: center;
+        box-sizing: border-box;
+        width: 64px;
+        height: 64px;
+        border: 4px solid $galette-orange;
+        border-radius: 50%;
+        background: #19191a;
+        color: $galette-orange;
+
+        .icon {
+            width: 30px;
+            height: 30px;
+        }
+    }
+
+    .now .dot {
+        background: $galette-orange;
+        color: #19191a;
+    }
+
+    /** What is decided stands out. */
+    .panel {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 250px;
+        gap: 40px;
+        padding: 32px 36px 0;
+        overflow: hidden;
+        border-radius: 14px;
+        background: $galette-orange;
+        color: #19191a;
+
+        > div {
+            padding-bottom: 32px;
+        }
+
+        // The phone comes out of the bottom of the panel.
+        .screen {
+            @include phone;
+            align-self: start;
+            width: 250px;
+            margin-bottom: -120px;
+        }
     }
 
     .state {
-        display: inline-flex;
-        align-items: center;
-        gap: 7px;
-        color: var(--soft);
+        display: inline-block;
+        margin: 0 0 12px;
+        padding: 3px 12px;
+        border-radius: 20px;
+        background: #19191a;
+        color: #fff;
         font-size: 15px;
-
-        &::before {
-            content: "";
-            flex: none;
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            background: #b9bcbe;
-        }
-
-        &.done::before { background: #6cc47c; }
-        &.progress::before { background: $galette-orange; }
-        &.planned::before { background: #8ccbe6; }
+        font-weight: 700;
     }
 
-    .updated {
-        margin-top: 32px;
-        color: var(--soft);
-        font-size: 15px;
-    }
-
-    .cards {
+    .path .steps {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
-        align-items: start;
-        gap: 18px;
-        margin-top: 28px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px 24px;
+        margin-top: 26px;
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            line-height: 1.3;
+        }
+    }
+
+    .chip {
+        position: relative;
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        background: #fffaf0;
+
+        .checked &::after {
+            content: "✓";
+            position: absolute;
+            top: -5px;
+            inset-inline-end: -5px;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #1c7430;
+            color: #fff;
+            font-size: 13px;
+            font-weight: 700;
+            line-height: 20px;
+            text-align: center;
+        }
     }
 
     /** The ideas take less room than what is decided. */
-    .ideas {
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
-        align-items: stretch;
-        gap: 12px;
+    .path .ideas {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 28px;
+        margin-top: 26px;
 
-        .card {
-            padding: 14px 18px;
-            font-size: 16px;
+        .icon {
+            width: 32px;
+            height: 32px;
+            color: $galette-orange;
         }
 
         h3 {
-            font-size: 18px;
+            margin: 12px 0 6px;
+            font-size: 19px;
+        }
+
+        p {
+            margin: 0;
+            color: var(--soft);
+            font-size: 16px;
         }
     }
 
-    .card {
-        padding: 22px 24px;
-        border-radius: 8px;
-        background: var(--box);
-
-        ul {
-            margin-top: 14px;
-            padding: 0;
-            list-style: none;
-        }
-
-        li {
-            position: relative;
-            padding: 5px 0;
-            padding-inline-start: 30px;
-
-            &::before {
-                content: "";
-                position: absolute;
-                top: 9px;
-                inset-inline-start: 0;
-                box-sizing: border-box;
-                width: 18px;
-                height: 18px;
-                border: 2px solid currentColor;
-                border-radius: 50%;
-            }
-
-            &.checked::before {
-                content: "✓";
-                border-color: #1c7430;
-                background: #1c7430;
-                color: #fff;
-                font-size: 12px;
-                font-weight: 700;
-                line-height: 14px;
-                text-align: center;
-            }
-        }
+    .updated {
+        margin-top: 48px;
+        color: var(--soft);
+        font-size: 15px;
     }
 
     .visually-hidden {
@@ -239,32 +273,69 @@
     }
 
     @media (max-width: 860px) {
-        .track {
-            grid-template-columns: minmax(0, 1fr);
+        .stop {
+            grid-template-columns: 44px minmax(0, 1fr);
+            gap: 16px;
+            padding-bottom: 44px;
 
-            &::before {
-                top: 40px;
-                bottom: 40px;
-                inset-inline: 38px auto;
-                width: 4px;
-                height: auto;
-            }
-
-            a {
-                grid-template-columns: 80px minmax(0, 1fr);
-                column-gap: 16px;
-            }
-
-            strong {
-                align-self: end;
-                margin: 0 0 4px;
+            &:not(:last-child)::before {
+                inset-inline-start: 20px;
             }
         }
 
-        .baking {
-            grid-row: span 2;
-            width: 80px;
-            height: 80px;
+        .dot {
+            width: 44px;
+            height: 44px;
+            border-width: 3px;
+
+            .icon {
+                width: 22px;
+                height: 22px;
+            }
+        }
+
+        .panel {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 0;
+            padding: 22px 20px 0;
+
+            > div {
+                padding-bottom: 26px;
+            }
+
+            .screen {
+                justify-self: center;
+                width: 100%;
+                max-width: 250px;
+            }
+        }
+
+        .path .ideas {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 24px;
+
+            li {
+                display: grid;
+                grid-template-columns: 32px minmax(0, 1fr);
+                column-gap: 14px;
+            }
+
+            .icon {
+                grid-row: span 2;
+                width: 28px;
+                height: 28px;
+            }
+
+            h3 {
+                margin-top: 0;
+            }
+        }
+    }
+
+    @media (max-width: 560px) {
+        .path .steps {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 14px;
         }
     }
 }

@@ -1,36 +1,51 @@
 # The strings of the overridden includes, by language. English is the fallback.
+# The card shown at the very end of the roadmap, after the other ideas.
+finale: Distribution
+# The icons of _includes/icon.html, by the English texts of the roadmap.
+icons:
+  "Sign in from the browser: the application never sees the password": key
+  "Show the member's own profile": person
+  "Membership card, with the state of the dues": card
+  "Keep the card available offline": offline
+  "English and French": language
+  "Try it with a real Galette, on phones and tablets": phone
+  "Check memberships with a QR code": qr
+  "Read more from Galette": bell
+  "Update data": pencil
 en:
   status: In preparation
   footer: Galette mobile is developed by the Galette team.
   discover: Discover the application
   roadmap:
     name: Roadmap
-    track: In the oven
+    ideas: Then, maybe
+    finale: And at the end, the distribution
+    screen: The membership card in the application, up to date
     updated: Updated on
     step_done: "Done:"
-    undecided: Not decided yet
+    undecided: Ideas we like, but nothing is decided yet.
     status:
       done: Done
       progress: In progress
       planned: Planned
       hold: On hold
-      idea: Ideas
 fr:
   status: En préparation
   footer: Galette mobile est développée par l’équipe Galette.
   discover: Découvrir l’application
   roadmap:
     name: Feuille de route
-    track: Au four
+    ideas: Ensuite, peut-être
+    finale: Et pour finir, la diffusion
+    screen: La carte de membre dans l’application, à jour
     updated: Mise à jour le
     step_done: "Fait :"
-    undecided: Rien n’est décidé
+    undecided: Des idées qui nous plaisent, mais rien n’est encore décidé.
     status:
       done: Terminé
       progress: En cours
       planned: Prévu
       hold: En pause
-      idea: Idées
   # The cards of _data/roadmap.json, by their English texts.
   cards:
     "First version":
