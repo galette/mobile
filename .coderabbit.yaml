@@ -1,0 +1,56 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit review configuration, after the one of galette/galette.
+# https://docs.coderabbit.ai/reference/configuration
+
+language: en-US
+tone_instructions: "Be concise and factual. Report only issues worth fixing; skip praise and style preferences."
+
+reviews:
+  profile: chill
+  # Leave the pull request description as its author wrote it
+  high_level_summary: false
+  sequence_diagrams: false
+  estimate_code_review_effort: false
+  suggested_labels: false
+  suggested_reviewers: false
+  in_progress_fortune: false
+  poem: false
+  changed_files_summary: false
+  review_status: false
+  review_info: false
+  enable_prompt_for_ai_agents: false
+
+  # Reviews are requested with the ai-review label, or @coderabbitai review
+  auto_review:
+    enabled: false
+    labels:
+      - "ai-review"
+    drafts: false
+
+  # Generated files, images and fonts
+  path_filters:
+    - "!pubspec.lock"
+    - "!**/*.png"
+    - "!assets/fonts/**"
+    - "!android/app/src/main/res/mipmap-*/**"
+    - "!ios/Runner.xcodeproj/**"
+    - "!ios/Runner.xcworkspace/**"
+    - "!ios/Runner/Assets.xcassets/**"
+
+  pre_merge_checks:
+    docstrings:
+      mode: "off"
+
+  # Changes are pushed by their authors only
+  finishing_touches:
+    autofix:
+      enabled: false
+    unit_tests:
+      enabled: false
+
+  tools:
+    languagetool:
+      enabled: false
+
+chat:
+  art: false
