@@ -47,7 +47,7 @@ app.*.map.json
 # The signing key and its settings must never be published
 key.properties
 *.jks
-*.keystore
+*.keystore*
 *.p12
 *.pfx
 

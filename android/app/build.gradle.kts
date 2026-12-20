@@ -79,7 +79,9 @@ android {
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            val releaseSigning = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            // F-Droid removes this line, and the block above: no space in the value
+            signingConfig = releaseSigning
         }
     }
 }

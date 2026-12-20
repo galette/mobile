@@ -38,9 +38,12 @@ jobs:
       - run: flutter analyze
       - run: flutter test
 
+  # no access to the signing key: see the release job. Required on pull requests
   android:
     name: Android test build
     needs: check
+    # main and the v* tags are built once, by the release job
+    if: github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -55,27 +58,58 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
       - run: flutter pub get --enforce-lockfile
-      # never for a pull request: its code must not have access to the key
+      # signed with the debug key of the runner, different each time: the previous
+      # build has to be uninstalled first
+      - run: flutter build apk --release --target-platform android-arm64
+      - uses: actions/upload-artifact@v7
+        with:
+          name: galette-android-test
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: Android signed build
+    needs: check
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # holds the signing key, and only lets main and the v* tags use it
+    environment: release
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+      # pinned: this job has the key
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get --enforce-lockfile
       - name: Signing key
-        if: github.event_name != 'pull_request'
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
           if [ -z "$KEYSTORE_BASE64" ]; then
+            if [ "$GITHUB_REF_TYPE" = tag ]; then
+              echo "::error::No signing key: a version must be signed with the key of the project."
+              exit 1
+            fi
             echo "::notice::No signing key: this build is signed with a temporary one."
             exit 0
           fi
           umask 077
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/galette.keystore"
           echo "GALETTE_KEYSTORE=$RUNNER_TEMP/galette.keystore" >> "$GITHUB_ENV"
-      # without the key, signed with the debug key of the runner, different each time:
-      # the previous build has to be uninstalled first
       - run: flutter build apk --release --target-platform android-arm64
         env:
-          GALETTE_KEYSTORE_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
+          GALETTE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       - uses: actions/upload-artifact@v7
         with:
-          name: galette-android-test
+          name: galette-android
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
