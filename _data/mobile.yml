@@ -73,7 +73,7 @@ fr:
         "Package for iOS, if it can be built for free": Paquet pour iOS, si on peut le produire gratuitement
     "Contributions, reminders and directory":
       title: Cotisations, rappels et annuaire
-      summary: Retrouver ses cotisations, recevoir un rappel avant la fin de son adhésion, verrouiller l’application et, pour les responsables, garder l’annuaire des adhérents sous la main.
+      summary: Retrouver ses cotisations, avoir les cartes de ses enfants, recevoir un rappel avant la fin de son adhésion, verrouiller l’application et, pour les responsables, garder l’annuaire des adhérents sous la main.
       steps:
         "Own contributions": Ses propres cotisations
         "Settings": Réglages
