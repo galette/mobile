@@ -2,7 +2,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Version shown to users, the same as in pubspec.yaml.
-const appVersion = '1.0.0';
+const appVersion = '1.0.0-alpha.1';
 
 /// Where the choices of the user are kept between two launches.
 abstract interface class SettingsStore {
