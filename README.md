@@ -88,6 +88,20 @@ storeFile=/path/to/galette.keystore
 storePassword=<password>
 ```
 
+## Releasing
+
+1. Change `version` in `pubspec.yaml`, and `appVersion` in `lib/settings.dart`. The
+   number after the `+` goes up by one with each release, pre-releases included:
+   Android refuses to go back to a lower one. A pre-release is written `1.0.0-beta.1+1`.
+2. Once this is merged, tag `main` with the same version, without the `+` part:
+   `git tag v1.0.0`, then `git push origin v1.0.0`. Only administrators can push such a
+   tag.
+3. The workflow checks the tag, builds and signs the application, then creates a draft
+   [release](https://github.com/galette/mobile/releases) with `galette-1.0.0.apk`.
+   Try it, read the notes over, and publish the draft.
+
+The APK is for 64-bit ARM devices (`arm64-v8a`).
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md), and [SECURITY.md](SECURITY.md) to report
