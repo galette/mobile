@@ -2,7 +2,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Version shown to users, the same as in pubspec.yaml.
-const appVersion = '1.0.0-alpha.1';
+const appVersion = '1.0.0-alpha.2';
 
 /// What is shown once signed in.
 enum StartScreen { profile, members }
