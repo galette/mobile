@@ -75,7 +75,7 @@
       "title": "Contributions, reminders and directory",
       "version": "Later",
       "status": "idea",
-      "progress": 60,
+      "progress": 50,
       "summary": "Find your own contributions, get a reminder before your membership expires, lock the application and, for those in charge, keep the members directory at hand.",
       "steps": [
         {
@@ -88,6 +88,10 @@
         },
         {
           "text": "Members directory, for those in charge",
+          "done": false
+        },
+        {
+          "text": "My family: the cards of their children, for parents",
           "done": false
         },
         {
