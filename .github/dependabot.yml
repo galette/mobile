@@ -22,12 +22,5 @@ updates:
           - "minor"
           - "patch"
 
-  # Keep Android build tools up-to-date
-  - package-ecosystem: "gradle"
-    directory: "/android"
-    schedule:
-      interval: "weekly"
-    groups:
-      gradle-all:
-        patterns:
-          - "*"
+  # Not the Android build tools: their versions are those Flutter supports, and
+  # go up with it
