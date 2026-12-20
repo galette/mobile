@@ -66,6 +66,8 @@
   "email": "Courriel",
   "phone": "Téléphone",
   "mobilePhone": "Mobile",
+  "call": "Appeler",
+  "cannotCall": "Aucune application ne peut appeler ce numéro.",
   "address": "Adresse",
   "login": "Identifiant",
   "creationDate": "Adhérent depuis",

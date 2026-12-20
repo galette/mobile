@@ -77,6 +77,8 @@
   "email": "Email",
   "phone": "Phone",
   "mobilePhone": "Mobile phone",
+  "call": "Call",
+  "cannotCall": "No application can call this number.",
   "address": "Address",
   "login": "Username",
   "creationDate": "Member since",
