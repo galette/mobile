@@ -1,17 +1,25 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'l10n/app_localizations.dart';
+import 'screens/lock_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/profile_screen.dart';
+import 'session/app_lock.dart';
 import 'session/session.dart';
 import 'settings.dart';
 import 'theme.dart';
 
 class GaletteApp extends StatelessWidget {
-  const GaletteApp({super.key, required this.session, required this.settings});
+  const GaletteApp({
+    super.key,
+    required this.session,
+    required this.settings,
+    required this.lock,
+  });
 
   final Session session;
   final Settings settings;
+  final AppLock lock;
 
   @override
   Widget build(BuildContext context) {
@@ -24,6 +32,8 @@ class GaletteApp extends StatelessWidget {
         theme: galetteTheme(Brightness.light),
         darkTheme: galetteTheme(Brightness.dark),
         themeMode: settings.themeMode,
+        builder: (context, child) =>
+            LockGate(lock: lock, session: session, child: child!),
         home: ListenableBuilder(
           listenable: session,
           builder: (context, _) {
@@ -34,7 +44,11 @@ class GaletteApp extends StatelessWidget {
             }
             return session.api == null
                 ? LoginScreen(session: session)
-                : ProfileScreen(session: session, settings: settings);
+                : ProfileScreen(
+                    session: session,
+                    settings: settings,
+                    lock: lock,
+                  );
           },
         ),
       ),

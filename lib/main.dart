@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
+import 'session/app_lock.dart';
 import 'session/credentials_store.dart';
 import 'session/session.dart';
 import 'settings.dart';
@@ -21,7 +22,8 @@ Future<void> main() async {
   );
   session.restore();
   final settings = Settings(store: const SecureSettingsStore());
-  // first: the screen must not change color once shown
+  // first: the screen must not change color, nor be locked, once shown
   await settings.restore();
-  runApp(GaletteApp(session: session, settings: settings));
+  final lock = AppLock(session: session, settings: settings);
+  runApp(GaletteApp(session: session, settings: settings, lock: lock));
 }

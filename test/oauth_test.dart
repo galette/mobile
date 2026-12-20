@@ -6,10 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:galette/api/galette_api.dart';
 import 'package:galette/api/member.dart';
 import 'package:galette/api/oauth.dart';
-import 'package:galette/app.dart';
 import 'package:galette/session/browser.dart';
 import 'package:galette/session/session.dart';
-import 'package:galette/settings.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
@@ -83,12 +81,7 @@ void main() {
     );
     addTearDown(session.dispose);
     await session.restore();
-    await tester.pumpWidget(
-      GaletteApp(
-        session: session,
-        settings: Settings(store: MemorySettingsStore()),
-      ),
-    );
+    await tester.pumpWidget(await galetteApp(session));
     await tester.pumpAndSettle();
   }
 
@@ -207,12 +200,7 @@ void main() {
       );
       addTearDown(session.dispose);
       await session.restore();
-      await tester.pumpWidget(
-        GaletteApp(
-          session: session,
-          settings: Settings(store: MemorySettingsStore()),
-        ),
-      );
+      await tester.pumpWidget(await galetteApp(session));
       await tester.pumpAndSettle();
     }
 
@@ -284,12 +272,7 @@ void main() {
     );
     addTearDown(session.dispose);
     await session.restore();
-    await tester.pumpWidget(
-      GaletteApp(
-        session: session,
-        settings: Settings(store: MemorySettingsStore()),
-      ),
-    );
+    await tester.pumpWidget(await galetteApp(session));
     await tester.pumpAndSettle();
     await signIn(tester);
     expect(find.textContaining('is not available at'), findsOneWidget);

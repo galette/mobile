@@ -1,11 +1,17 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:galette/api/galette_api.dart';
 import 'package:galette/api/oauth.dart';
+import 'package:galette/app.dart';
+import 'package:galette/session/app_lock.dart';
 import 'package:galette/session/credentials_store.dart';
+import 'package:galette/session/device_auth.dart';
+import 'package:galette/session/session.dart';
 import 'package:galette/settings.dart';
 import 'package:http/http.dart' as http;
+import 'package:material_ui/material_ui.dart';
 
 final credentials = Credentials(
   baseUrl: Uri.parse('https://galette.example.org'),
@@ -123,9 +129,10 @@ class MemoryStore implements CredentialsStore {
 }
 
 class MemorySettingsStore implements SettingsStore {
-  MemorySettingsStore([this.theme]);
+  MemorySettingsStore({this.theme, this.lock = false});
 
   String? theme;
+  bool lock;
   bool failing = false;
 
   @override
@@ -135,6 +142,59 @@ class MemorySettingsStore implements SettingsStore {
   @override
   Future<void> writeTheme(String name) async =>
       failing ? throw Exception('storage') : theme = name;
+
+  @override
+  Future<bool> readLock() async => failing ? throw Exception('storage') : lock;
+
+  @override
+  Future<void> writeLock(bool enabled) async =>
+      failing ? throw Exception('storage') : lock = enabled;
+}
+
+class FakeDeviceAuth implements DeviceAuth {
+  AuthOutcome outcome = AuthOutcome.success;
+  int asked = 0;
+  bool hidden = false;
+
+  /// When set, the question stays open until completed.
+  Completer<void>? open;
+
+  @override
+  Future<AuthOutcome> authenticate({
+    required String title,
+    required String reason,
+    required String cancel,
+  }) async {
+    asked++;
+    await open?.future;
+    return outcome;
+  }
+
+  @override
+  Future<void> hideInRecents(bool hide) async => hidden = hide;
+}
+
+Future<GaletteApp> galetteApp(
+  Session session, {
+  SettingsStore? settingsStore,
+  DeviceAuth? auth,
+  DateTime Function() now = DateTime.now,
+}) async {
+  // as on a device, once the application is on screen
+  TestWidgetsFlutterBinding.instance.handleAppLifecycleStateChanged(
+    AppLifecycleState.resumed,
+  );
+  final settings = Settings(store: settingsStore ?? MemorySettingsStore());
+  addTearDown(settings.dispose);
+  await settings.restore();
+  final lock = AppLock(
+    session: session,
+    settings: settings,
+    auth: auth ?? FakeDeviceAuth(),
+    now: now,
+  );
+  addTearDown(lock.dispose);
+  return GaletteApp(session: session, settings: settings, lock: lock);
 }
 
 http.Response meResponse(Map<String, dynamic> member) => http.Response.bytes(

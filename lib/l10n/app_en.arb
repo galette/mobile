@@ -33,6 +33,21 @@
   "themeSystem": "Automatic",
   "themeLight": "Light",
   "themeDark": "Dark",
+  "sectionSecurity": "Security",
+  "lock": "Lock the application",
+  "lockHelp": "Asks for the fingerprint, face or code of this device when opening Galette, and after {minutes} minutes away.",
+  "@lockHelp": {
+    "placeholders": {
+      "minutes": {"type": "int"}
+    }
+  },
+  "lockUnavailable": "Set up a screen lock on this device first.",
+  "lockedTitle": "Galette is locked",
+  "unlock": "Unlock",
+  "unlockTitle": "Unlock Galette",
+  "unlockReason": "Confirm who you are.",
+  "unlockFailed": "Unlocking failed. Try again later.",
+  "unlockUnavailable": "This device has no screen lock any more. Set one up, or sign out.",
   "sectionAccount": "Account",
   "sectionAbout": "About",
   "version": "Version",
