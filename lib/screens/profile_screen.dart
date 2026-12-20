@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../api/galette_api.dart';
 import '../api/member.dart';
 import '../l10n/app_localizations.dart';
+import '../session/app_lock.dart';
 import '../session/session.dart';
 import '../settings.dart';
 import '../theme.dart';
@@ -20,10 +21,12 @@ class ProfileScreen extends StatefulWidget {
     super.key,
     required this.session,
     required this.settings,
+    required this.lock,
   });
 
   final Session session;
   final Settings settings;
+  final AppLock lock;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -87,8 +90,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   void _openSettings() => Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) =>
-          SettingsScreen(session: widget.session, settings: widget.settings),
+      builder: (_) => SettingsScreen(
+        session: widget.session,
+        settings: widget.settings,
+        lock: widget.lock,
+      ),
     ),
   );
 

@@ -3,6 +3,8 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
+import '../session/app_lock.dart';
+import '../session/device_auth.dart';
 import '../session/session.dart';
 import '../settings.dart';
 import 'section.dart';
@@ -13,10 +15,12 @@ class SettingsScreen extends StatefulWidget {
     super.key,
     required this.session,
     required this.settings,
+    required this.lock,
   });
 
   final Session session;
   final Settings settings;
+  final AppLock lock;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -45,6 +49,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  Future<void> _setLock(bool enabled) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    String? message;
+    try {
+      final outcome = await widget.lock.setEnabled(
+        enabled,
+        title: l10n.lock,
+        reason: l10n.unlockReason,
+        cancel: MaterialLocalizations.of(context).cancelButtonLabel,
+      );
+      message = switch (outcome) {
+        AuthOutcome.unavailable => l10n.lockUnavailable,
+        AuthOutcome.failed => l10n.unlockFailed,
+        _ => null,
+      };
+    } on StorageException {
+      message = l10n.errorStorage;
+    }
+    if (message != null) {
+      messenger.showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -70,6 +98,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     RadioListTile(value: mode, title: Text(label)),
                 ],
               ),
+            ),
+          ),
+          ListenableBuilder(
+            listenable: widget.settings,
+            builder: (context, _) => Section(
+              title: l10n.sectionSecurity,
+              children: [
+                SwitchListTile(
+                  value: widget.settings.lock,
+                  onChanged: _setLock,
+                  title: Text(l10n.lock),
+                  subtitle: Text(l10n.lockHelp(AppLock.delay.inMinutes)),
+                ),
+              ],
             ),
           ),
           Section(

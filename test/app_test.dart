@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:galette/api/member.dart';
-import 'package:galette/app.dart';
 import 'package:galette/session/credentials_store.dart';
 import 'package:galette/session/session.dart';
 import 'package:galette/settings.dart';
@@ -18,6 +17,8 @@ Future<void> start(
   MemoryStore store,
   MockClientHandler handler, {
   SettingsStore? settingsStore,
+  FakeDeviceAuth? auth,
+  DateTime Function() now = DateTime.now,
 }) async {
   final session = Session(
     store: store,
@@ -35,10 +36,14 @@ Future<void> start(
   );
   addTearDown(session.dispose);
   await session.restore();
-  final settings = Settings(store: settingsStore ?? MemorySettingsStore());
-  addTearDown(settings.dispose);
-  await settings.restore();
-  await tester.pumpWidget(GaletteApp(session: session, settings: settings));
+  await tester.pumpWidget(
+    await galetteApp(
+      session,
+      settingsStore: settingsStore,
+      auth: auth,
+      now: now,
+    ),
+  );
   await tester.pumpAndSettle();
 }
 
@@ -360,6 +365,8 @@ void main() {
     await start(tester, MemoryStore(credentials), (_) async => meResponse({}));
     await openSettings(tester);
     await tester.scrollUntilVisible(find.text('Sign out'), 100);
+    await tester.ensureVisible(find.widgetWithText(ListTile, 'Sign out'));
+    await tester.pumpAndSettle();
     expect(
       tester.getSemantics(find.text('Sign out')).rect.height,
       tester.getSize(find.widgetWithText(ListTile, 'Sign out')).height,
