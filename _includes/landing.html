@@ -1,0 +1,118 @@
+{%- comment -%}
+The body of a presentation page: a bar of links, a yellow header carrying the
+Galette biscuit and one screen of the plugin in a laptop, the page cut into bands
+by landing-bands.html, then the neighbouring plugins.
+
+Used instead of the documentation layout for the pages a site lists in `landing`.
+The page itself stays plain Markdown: what opens it, before its first second-level
+heading, goes to the header — the text under the title, the first picture that is
+alone in its paragraph into the laptop.
+
+The header sits outside #content on purpose: scripts.html turns any list of
+download links found there into badges, and the header has its own button.
+
+Expects the same variables as default.html.
+{%- endcomment -%}
+{%- include nav-urls.html -%}
+{%- comment -%} Overrides the theme: the roadmap page, its link in the bar, and the button back to the home page. {%- endcomment -%}
+{%- assign mobile_strings = site.data.mobile[cur_lang] | default: site.data.mobile.en -%}
+{%- capture landing_html -%}{% include content.html %}{%- endcapture -%}
+{%- comment -%}
+A page starting on a heading has no introduction, and `split` then gives an empty
+first part: the first one is always the introduction.
+{%- endcomment -%}
+{%- assign landing_parts = landing_html | split: '<h2' -%}
+{%- assign landing_intro = landing_parts | first -%}
+{%- include landing-media.html html=landing_intro -%}
+<body class="landing">
+  <header class="band yellow hero">
+    <div class="biscuit"><img src="{{ '/assets/images/biscuit.svg' | relative_url }}" alt="" width="440" height="433"></div>
+    <div class="in">
+      <div class="landing-bar">
+        <nav aria-label="{{ t_menu }}">
+          <ul>
+            <li><a href="{{ home_url }}"{% if cur_ref == 'home' %} aria-current="page"{% endif %}>{{ t_nav_home }}</a></li>
+            <li><a href="{{ home_url }}roadmap.html"{% if cur_ref == 'roadmap' %} aria-current="page"{% endif %}>{{ mobile_strings.roadmap.name }}</a></li>
+            {%- if doc_page %}
+            <li><a href="{{ doc_page.url | relative_url }}">{{ t_nav_doc }}</a></li>
+            {%- endif %}
+            {%- if tracker_url %}
+            <li><a href="{{ tracker_url }}">{{ t_nav_tracker }}</a></li>
+            {%- endif %}
+            {%- if site.github.repository_url %}
+            <li><a href="{{ site.github.repository_url }}">{{ t_nav_source }}</a></li>
+            {%- endif %}
+          </ul>
+        </nav>
+        {% include langselector.html %}
+      </div>
+      <div class="two">
+        <div class="pitch">
+          {%- comment -%} The logo of an official plugin, found from the name of its repository. {%- endcomment -%}
+          {%- assign own_id = site.github.repository_name | remove_first: 'plugin-' -%}
+          {%- include plugins.html id=own_id %}
+          <p class="name">{% if pl_logo %}<img src="{{ pl_logo | relative_url }}" alt="" width="84" height="84">{% endif %}{{ page.title | default: site.title | default: site.github.repository_name }}</p>
+          <h1>{{ page.description | default: site.description | default: site.github.project_tagline }}</h1>
+          <div class="lead">{{ lm_text }}</div>
+          <div class="go">
+            {%- comment -%}
+            One button for the released version, as on the home page of galette.eu:
+            the cartouche is for the documentation, and the nightly waits at the end
+            of the page. Any page but the home may well be about another version, so
+            it links to the home page instead.
+            {%- endcomment -%}
+            {%- if cur_ref == 'home' -%}
+              {%- include download-urls.html -%}
+              {%- if release_url %}
+              <div class="get">
+                <a class="btn" href="{{ release_url }}">{{ t_download | replace: '%s', dl_version | strip }}</a>
+                {% include requires.html label=compat_label rank=compat_rank %}
+              </div>
+              {%- endif -%}
+            {%- else -%}
+              <a class="btn" href="{{ home_url }}">{{ mobile_strings.discover }}</a>
+            {%- endif -%}
+            {%- include maintainer.html -%}
+          </div>
+        </div>
+        {%- if lm_media != '' %}
+        <div class="laptop"><div class="screen">{{ lm_media }}</div></div>
+        {%- endif %}
+      </div>
+    </div>
+  </header>
+  <main id="content">
+    {%- if cur_ref == 'roadmap' -%}{%- include roadmap.html -%}{%- else -%}{%- include landing-bands.html -%}{%- endif -%}
+  </main>
+  <div class="band grey closing">
+    <div class="in">
+      <aside {% if site.related %}aria-labelledby="landing-related"{% else %}aria-label="Galette"{% endif %}>
+      {%- if site.related %}
+      <h2 id="landing-related">{{ t_related }}</h2>
+      <ul class="next">
+        {%- for related in site.related -%}
+          {%- include plugins.html id=related -%}
+          {%- if pl_name %}
+        <li><a href="{{ pl_url }}"><img src="{{ pl_logo | relative_url }}" alt="" width="56" height="56"><span><strong>{{ pl_name }}</strong>{{ pl_desc }}</span></a></li>
+          {%- endif -%}
+        {%- endfor %}
+        <li><a href="{{ site.galette_plugins_url | default: 'https://galette.eu/site/plugins/' }}"><img src="{{ '/assets/images/biscuit.svg' | relative_url }}" alt="" width="56" height="56"><span><strong>{{ t_all_plugins }}</strong>{{ t_all_plugins_desc }}</span></a></li>
+      </ul>
+      {%- endif %}
+      {%- comment -%}
+      For testers, well away from the button: the page of the nightlies says what
+      they are and what changed, which the archive alone does not. Its anchors are
+      the names of the archives without `galette-`, and an unknown one leads to the
+      top of the page.
+      {%- endcomment -%}
+      {%- if cur_ref == 'home' and nightly_url -%}
+        {%- capture nightly_link -%}<a href="https://galette.github.io/nightly/{% if site.plugin.archive %}#{{ site.plugin.archive | remove_first: 'galette-' }}{% endif %}">{{ t_nightly_builds }}</a>{%- endcapture %}
+      <p class="nightly">{{ t_nightly | replace: '%s', nightly_link }}</p>
+      {%- endif %}
+      <p class="site"><a href="{{ site.galette_url | default: 'https://galette.eu' }}">galette.eu</a> <span>{{ t_galette_tagline }}</span></p>
+      </aside>
+      {% include footer.html %}
+    </div>
+  </div>
+  {% include scripts.html %}
+</body>

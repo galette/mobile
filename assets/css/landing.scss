@@ -90,4 +90,165 @@
             width: 270px;
         }
     }
+
+    /** Roadmap: a line of biscuits, then the cards. */
+    .track {
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(var(--stops), minmax(0, 1fr));
+        gap: 16px;
+        margin-top: 36px;
+        padding: 0;
+        list-style: none;
+
+        // From the first biscuit to the last one, behind them.
+        &::before {
+            content: "";
+            position: absolute;
+            top: 46px;
+            inset-inline-start: 48px;
+            inset-inline-end: calc(100% / var(--stops) - 60px);
+            height: 4px;
+            background: $galette-orange;
+        }
+
+        a {
+            position: relative;
+            display: grid;
+            justify-items: start;
+            align-content: start;
+            color: inherit;
+            text-decoration: none;
+
+            &:hover strong {
+                text-decoration: underline;
+            }
+        }
+
+        strong {
+            margin: 12px 0 4px;
+            line-height: 1.25;
+        }
+    }
+
+    .baking {
+        display: block;
+        width: 96px;
+        height: 96px;
+    }
+
+    .state {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        color: var(--soft);
+        font-size: 15px;
+
+        &::before {
+            content: "";
+            flex: none;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #b9bcbe;
+        }
+
+        &.done::before { background: #6cc47c; }
+        &.progress::before { background: $galette-orange; }
+        &.planned::before { background: #8ccbe6; }
+    }
+
+    .updated {
+        margin-top: 32px;
+        color: var(--soft);
+        font-size: 15px;
+    }
+
+    .cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+        align-items: start;
+        gap: 18px;
+        margin-top: 28px;
+    }
+
+    .card {
+        padding: 22px 24px;
+        border-radius: 8px;
+        background: var(--box);
+
+        ul {
+            margin-top: 14px;
+            padding: 0;
+            list-style: none;
+        }
+
+        li {
+            position: relative;
+            padding: 5px 0;
+            padding-inline-start: 30px;
+
+            &::before {
+                content: "";
+                position: absolute;
+                top: 9px;
+                inset-inline-start: 0;
+                box-sizing: border-box;
+                width: 18px;
+                height: 18px;
+                border: 2px solid currentColor;
+                border-radius: 50%;
+            }
+
+            &.checked::before {
+                content: "✓";
+                border-color: #1c7430;
+                background: #1c7430;
+                color: #fff;
+                font-size: 12px;
+                font-weight: 700;
+                line-height: 14px;
+                text-align: center;
+            }
+        }
+    }
+
+    .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    @media (max-width: 860px) {
+        .track {
+            grid-template-columns: minmax(0, 1fr);
+
+            &::before {
+                top: 40px;
+                bottom: 40px;
+                inset-inline: 38px auto;
+                width: 4px;
+                height: auto;
+            }
+
+            a {
+                grid-template-columns: 80px minmax(0, 1fr);
+                column-gap: 16px;
+            }
+
+            strong {
+                align-self: end;
+                margin: 0 0 4px;
+            }
+        }
+
+        .baking {
+            grid-row: span 2;
+            width: 80px;
+            height: 80px;
+        }
+    }
 }

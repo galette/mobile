@@ -58,4 +58,4 @@ iPhone and iPad, if it can be built for free.
 Galette mobile is free software, like Galette. The roadmap shows what is in
 progress, and the ideas that are not decided yet.
 
-**[See the roadmap](https://github.com/orgs/galette/projects/5)** [See the source code](https://github.com/galette/mobile)
+**[See the roadmap](roadmap.html)** [See the source code](https://github.com/galette/mobile)

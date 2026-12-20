@@ -12,6 +12,7 @@ baseurl: /mobile
 # The home page is a presentation, with the colour of each of its bands.
 landing:
   home: [black, yellow, grey, black, yellow]
+  roadmap: [black]
 
 # The theme takes the language from the first path segment and pairs the pages
 # sharing a file name.
@@ -21,6 +22,7 @@ defaults:
 
 exclude:
   - README.md
+  - bin
   - Gemfile
   - Gemfile.lock
   - vendor

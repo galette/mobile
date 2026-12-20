@@ -1,0 +1,51 @@
+{%- comment -%}
+The roadmap of the application: a biscuit per card, then the cards by status.
+The cards come from _data/roadmap.json (see bin/roadmap.py) and are in English;
+_data/mobile.yml translates them. A text without a translation stays in English.
+{%- endcomment -%}
+{%- assign road = site.data.roadmap -%}
+{%- assign words = mobile_strings.roadmap -%}
+<section class="band black" aria-labelledby="roadmap-track">
+  <div class="in">
+    <h2 id="roadmap-track">{{ words.track }}</h2>
+    <ol class="track" style="--stops: {{ road.cards | size }}">
+      {%- for card in road.cards -%}
+        {%- assign tr = mobile_strings.cards[card.title] -%}
+        {%- if card.progress == nil or card.status == 'idea' -%}{%- assign label = '?' -%}{%- assign baked = 0 -%}
+        {%- else -%}{%- assign label = card.progress | append: '%' -%}{%- assign baked = card.progress -%}{%- endif -%}
+        {%- assign biscuit_id = 'b' | append: forloop.index %}
+      <li><a href="#{{ card.title | slugify }}">{% include biscuit.html id=biscuit_id progress=baked text=label %}<strong{% if cur_lang != 'en' and tr == nil %} lang="en"{% endif %}>{{ tr.title | default: card.title }}</strong><span class="state {{ card.status }}">{% if card.status == 'idea' %}{{ words.one_idea }}{% else %}{{ words.status[card.status] }}{% endif %}</span></a></li>
+      {%- endfor %}
+    </ol>
+    <p class="updated">{{ words.updated }} <time datetime="{{ road.updated }}">{% if cur_lang == 'fr' %}{{ road.updated | date: '%d/%m/%Y' }}{% else %}{{ road.updated | date: '%-d %B %Y' }}{% endif %}</time></p>
+  </div>
+</section>
+{%- assign statuses = 'done,progress,planned,hold,idea' | split: ',' -%}
+{%- assign shade = 'yellow' -%}
+{%- for status in statuses -%}
+  {%- assign cards = road.cards | where: 'status', status -%}
+  {%- if cards.size > 0 %}
+<section class="band {{ shade }}" aria-labelledby="status-{{ status }}">
+  <div class="in">
+    <h2 id="status-{{ status }}">{{ words.status[status] }}</h2>
+    <div class="cards">
+    {%- for card in cards -%}
+      {%- assign tr = mobile_strings.cards[card.title] %}
+      <article class="card" id="{{ card.title | slugify }}"{% if cur_lang != 'en' and tr == nil %} lang="en"{% endif %}>
+        <h3>{{ tr.title | default: card.title }}</h3>
+        <p>{{ tr.summary | default: card.summary }}</p>
+        {%- if card.steps.size > 0 %}
+        <ul>
+          {%- for step in card.steps %}
+          <li{% if step.done %} class="checked"{% endif %}>{% if step.done %}<span class="visually-hidden">{{ words.step_done }} </span>{% endif %}{{ tr.steps[step.text] | default: step.text }}</li>
+          {%- endfor %}
+        </ul>
+        {%- endif %}
+      </article>
+    {%- endfor %}
+    </div>
+  </div>
+</section>
+    {%- if shade == 'yellow' -%}{%- assign shade = 'black' -%}{%- elsif shade == 'black' -%}{%- assign shade = 'grey' -%}{%- else -%}{%- assign shade = 'yellow' -%}{%- endif -%}
+  {%- endif -%}
+{%- endfor -%}

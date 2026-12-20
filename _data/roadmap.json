@@ -1,0 +1,151 @@
+{
+  "updated": "2026-12-20",
+  "cards": [
+    {
+      "title": "First version",
+      "status": "progress",
+      "progress": 0,
+      "summary": "Let members find their Galette membership on their phone or tablet, with an application for Android, and iOS if possible.",
+      "steps": [
+        {
+          "text": "Sign in from the browser: the application never sees the password",
+          "done": false
+        },
+        {
+          "text": "Show the member's own profile",
+          "done": false
+        },
+        {
+          "text": "Membership card, with the state of the dues",
+          "done": false
+        },
+        {
+          "text": "Keep the card available offline",
+          "done": false
+        },
+        {
+          "text": "English and French",
+          "done": false
+        },
+        {
+          "text": "Try it with a real Galette, on phones and tablets",
+          "done": false
+        }
+      ]
+    },
+    {
+      "title": "Distribution",
+      "status": "planned",
+      "progress": 14,
+      "summary": "Make the mobile application easy to install and to keep up to date.",
+      "steps": [
+        {
+          "text": "Free license, which allows application stores",
+          "done": true
+        },
+        {
+          "text": "Public repository",
+          "done": false
+        },
+        {
+          "text": "Automatic checks and test builds",
+          "done": false
+        },
+        {
+          "text": "Signed releases, with version numbers",
+          "done": false
+        },
+        {
+          "text": "Privacy policy",
+          "done": false
+        },
+        {
+          "text": "Publish on F-Droid, or else provide releases that Obtainium can follow",
+          "done": false
+        },
+        {
+          "text": "Package for iOS, if it can be built for free",
+          "done": false
+        }
+      ]
+    },
+    {
+      "title": "Check memberships with a QR code",
+      "status": "idea",
+      "progress": 0,
+      "summary": "Let an association check at the entrance of an event, or at the counter, that someone is a member and that their membership is up to date, by scanning the QR code of their membership card.",
+      "steps": [
+        {
+          "text": "QR code issued by Galette for a member, which cannot be forged and only works for a short time",
+          "done": false
+        },
+        {
+          "text": "Page opened by scanning it: membership up to date or not, showing as little personal data as possible",
+          "done": false
+        },
+        {
+          "text": "Choose who can check members, and turn the feature on or off",
+          "done": false
+        },
+        {
+          "text": "Provide the QR code through the REST API",
+          "done": false
+        },
+        {
+          "text": "Show it on the membership card of the mobile application",
+          "done": false
+        },
+        {
+          "text": "Decide what to do without network, at the entrance or on the member's phone",
+          "done": false
+        },
+        {
+          "text": "User manual",
+          "done": false
+        }
+      ]
+    },
+    {
+      "title": "Read more from Galette",
+      "status": "idea",
+      "progress": 0,
+      "summary": "Show more than the membership card in the mobile application. These are ideas, nothing is decided yet.",
+      "steps": [
+        {
+          "text": "Own contributions",
+          "done": false
+        },
+        {
+          "text": "Settings",
+          "done": false
+        },
+        {
+          "text": "Members directory, for those in charge",
+          "done": false
+        },
+        {
+          "text": "Reminder before the membership expires",
+          "done": false
+        },
+        {
+          "text": "Unlock with a fingerprint",
+          "done": false
+        }
+      ]
+    },
+    {
+      "title": "Update data",
+      "status": "idea",
+      "progress": null,
+      "summary": "Let members update their own data from the mobile application.",
+      "steps": []
+    },
+    {
+      "title": "Website",
+      "status": "idea",
+      "progress": null,
+      "summary": "Present the mobile application on the web: what it does, and how to install it. The content is still to be defined.",
+      "steps": []
+    }
+  ]
+}

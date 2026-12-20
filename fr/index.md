@@ -59,4 +59,4 @@ pour iPhone et iPad, si on peut la produire gratuitement.
 Galette mobile est un logiciel libre, comme Galette. La feuille de route montre
 ce qui est en cours, et les idées qui ne sont pas encore décidées.
 
-**[Voir la feuille de route](https://github.com/orgs/galette/projects/5)** [Voir le code source](https://github.com/galette/mobile)
+**[Voir la feuille de route](roadmap.html)** [Voir le code source](https://github.com/galette/mobile)
