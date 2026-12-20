@@ -1,0 +1,26 @@
+remote_theme: galette/theme-ghpages
+
+title: Galette mobile
+description: Your membership card, on your phone
+author: Johan Cwiklinski
+maintainer: core
+
+# Served under /mobile, from the gh-pages branch of galette/mobile.
+url: https://galette.github.io
+baseurl: /mobile
+
+# The home page is a presentation, with the colour of each of its bands.
+landing:
+  home: [black, yellow, grey, black, yellow]
+
+# The theme takes the language from the first path segment and pairs the pages
+# sharing a file name.
+defaults:
+  - scope: {path: ""}
+    values: {layout: default}
+
+exclude:
+  - README.md
+  - Gemfile
+  - Gemfile.lock
+  - vendor
