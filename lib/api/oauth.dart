@@ -98,6 +98,9 @@ class OAuthApi {
     return switch (response.statusCode) {
       // an incomplete request is refused, as long as something handles it
       400 || 401 => true,
+      403 when isApiDisabled(response) => throw const ApiException(
+        ApiError.disabled,
+      ),
       429 => throw const ApiException(ApiError.throttled),
       >= 500 => throw const ApiException(ApiError.server),
       _ => false,

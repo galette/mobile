@@ -227,6 +227,43 @@ void main() {
     });
   }
 
+  testWidgets('keeps the card while the API is disabled', (tester) async {
+    var enabled = false;
+    final store = MemoryStore(credentials, storedMember());
+    await start(
+      tester,
+      store,
+      (_) async =>
+          enabled ? meResponse({'surname': 'Zoé'}) : disabledResponse(),
+    );
+    final message = find.text('The API is disabled on this Galette instance.');
+    expect(message, findsOneWidget);
+    final card = find.ancestor(of: message, matching: find.byType(Card));
+    expect(tester.widget<Card>(card).color, isNull, reason: 'not an error');
+    expect(find.text('Zoé'), findsOneWidget);
+    expect(find.textContaining('December 20, 2026 at 9:30'), findsOneWidget);
+    expect(find.text('Sign in again'), findsNothing);
+    expect(store.member, isNotNull);
+    expect(store.value, isNotNull);
+
+    enabled = true;
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(message, findsNothing);
+    expect(find.textContaining('December 20, 2026 at 9:30'), findsNothing);
+  });
+
+  testWidgets('tells when the API is disabled without a card', (tester) async {
+    final store = MemoryStore(credentials);
+    await start(tester, store, (_) async => disabledResponse());
+    expect(
+      find.text('The API is disabled on this Galette instance.'),
+      findsOneWidget,
+    );
+    expect(find.text('Retry'), findsOneWidget);
+    expect(store.value, isNotNull);
+  });
+
   testWidgets('asks for the card once at a time', (tester) async {
     var requests = 0;
     final answer = Completer<http.Response>();

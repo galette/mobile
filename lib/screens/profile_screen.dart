@@ -103,8 +103,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final l10n = AppLocalizations.of(context);
     final member = widget.session.member;
     final error = _error;
-    // being offline is nothing to worry about once there is a card to show
+    // nothing to worry about once there is a card to show
     final offline = member != null && error == ApiError.network;
+    final calm = offline || (member != null && error == ApiError.disabled);
     final margin = max(20.0, (MediaQuery.sizeOf(context).width - 600) / 2);
     return Scaffold(
       appBar: AppBar(
@@ -133,7 +134,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       message: offline
                           ? l10n.offline
                           : errorMessage(l10n, error),
-                      calm: offline,
+                      calm: calm,
                       // trying a refused token again is pointless
                       action: error == ApiError.unauthorized
                           ? l10n.signInAgain
