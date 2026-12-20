@@ -76,7 +76,7 @@
       "version": "Later",
       "status": "idea",
       "progress": 20,
-      "summary": "Find your own contributions, get a reminder before your membership expires, unlock the application with a fingerprint and, for those in charge, keep the members directory at hand.",
+      "summary": "Find your own contributions, get a reminder before your membership expires, lock the application and, for those in charge, keep the members directory at hand.",
       "steps": [
         {
           "text": "Own contributions",
@@ -95,7 +95,7 @@
           "done": false
         },
         {
-          "text": "Unlock with a fingerprint",
+          "text": "Lock the application with the fingerprint, face or code of the device",
           "done": false
         }
       ]
