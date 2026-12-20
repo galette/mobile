@@ -66,9 +66,6 @@ fr:
     "Update data":
       title: Modifier ses données
       summary: Permettre aux adhérents de mettre à jour leurs propres données depuis l’application.
-    "Website":
-      title: Site web
-      summary: "Présenter l’application sur le web : à quoi elle sert, et comment l’installer. Le contenu reste à définir."
     "Check memberships with a QR code":
       title: Vérifier les adhésions par QR code
       summary: Permettre à une association de vérifier, à l’entrée d’un événement ou au guichet, qu’une personne est adhérente et à jour, en scannant le QR code de sa carte de membre.

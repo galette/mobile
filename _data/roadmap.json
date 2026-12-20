@@ -34,42 +34,6 @@
       ]
     },
     {
-      "title": "Distribution",
-      "status": "planned",
-      "progress": 14,
-      "summary": "Make the mobile application easy to install and to keep up to date.",
-      "steps": [
-        {
-          "text": "Free license, which allows application stores",
-          "done": true
-        },
-        {
-          "text": "Public repository",
-          "done": false
-        },
-        {
-          "text": "Automatic checks and test builds",
-          "done": false
-        },
-        {
-          "text": "Signed releases, with version numbers",
-          "done": false
-        },
-        {
-          "text": "Privacy policy",
-          "done": false
-        },
-        {
-          "text": "Publish on F-Droid, or else provide releases that Obtainium can follow",
-          "done": false
-        },
-        {
-          "text": "Package for iOS, if it can be built for free",
-          "done": false
-        }
-      ]
-    },
-    {
       "title": "Check memberships with a QR code",
       "status": "idea",
       "progress": 0,
@@ -141,11 +105,40 @@
       "steps": []
     },
     {
-      "title": "Website",
+      "title": "Distribution",
       "status": "idea",
-      "progress": null,
-      "summary": "Present the mobile application on the web: what it does, and how to install it. The content is still to be defined.",
-      "steps": []
+      "progress": 14,
+      "summary": "Make the mobile application easy to install and to keep up to date.",
+      "steps": [
+        {
+          "text": "Free license, which allows application stores",
+          "done": true
+        },
+        {
+          "text": "Public repository",
+          "done": false
+        },
+        {
+          "text": "Automatic checks and test builds",
+          "done": false
+        },
+        {
+          "text": "Signed releases, with version numbers",
+          "done": false
+        },
+        {
+          "text": "Privacy policy",
+          "done": false
+        },
+        {
+          "text": "Publish on F-Droid, or else provide releases that Obtainium can follow",
+          "done": false
+        },
+        {
+          "text": "Package for iOS, if it can be built for free",
+          "done": false
+        }
+      ]
     }
   ]
 }
