@@ -22,6 +22,9 @@ class FakeInstance {
   final revoked = <String>[];
   bool offline = false;
 
+  /// Whether the API gives no access for now.
+  bool disabled = false;
+
   Future<http.Response> call(http.Request request) async {
     if (offline) {
       throw http.ClientException('offline');
@@ -34,6 +37,8 @@ class FakeInstance {
       case '/oauth/revoke':
         revoked.add(request.bodyFields['token']!);
         return http.Response('', 200);
+      case '/oauth/token' when disabled:
+        return disabledTokenResponse();
       case '/oauth/token':
         final body = request.bodyFields;
         expectSync(body['client_id'], 'galette-mobile');
@@ -276,6 +281,52 @@ void main() {
     await tester.pumpAndSettle();
     await signIn(tester);
     expect(find.textContaining('is not available at'), findsOneWidget);
+  });
+
+  group('while the API is disabled', () {
+    final message = find.text('The API is disabled on this Galette instance.');
+
+    testWidgets('does not open the browser', (tester) async {
+      instance.disabled = true;
+      await start(tester, browser: (_) => fail('no browser expected'));
+      await signIn(tester);
+      expect(message, findsOneWidget);
+      expect(store.value, isNull);
+    });
+
+    testWidgets('does not finish signing in', (tester) async {
+      await start(
+        tester,
+        browser: (url) async {
+          final answer = await instance.browser(url);
+          instance.disabled = true;
+          return answer;
+        },
+      );
+      await signIn(tester);
+      expect(message, findsOneWidget);
+      expect(store.value, isNull);
+    });
+
+    testWidgets('keeps an access that cannot be renewed', (tester) async {
+      instance.disabled = true;
+      store
+        ..value = oauthCredentials
+        ..member = (
+          member: Member.fromJson({'id': 1, 'surname': 'Zoé'}),
+          date: DateTime(2026),
+        );
+      await start(tester);
+      expect(message, findsOneWidget);
+      expect(find.text('Zoé'), findsOneWidget);
+      expect(store.value!.refreshToken, 'refresh_old');
+
+      instance.disabled = false;
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+      expect(message, findsNothing);
+      expect(store.value!.refreshToken, 'refresh_renewed');
+    });
   });
 
   testWidgets('finds the instance from the address of a page', (tester) async {

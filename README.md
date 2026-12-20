@@ -7,6 +7,11 @@ Mobile application for [Galette](https://galette.eu), built with [Flutter](https
 > (`/api/v1`, `api` feature flag), which is still under development and not part
 > of any Galette release.
 
+On the Galette side, the `api` and `api-oauth2` feature flags have to be on, and the API
+enabled: in the security parameters of the preferences, or with
+`bin/console galette:api:enable`. While it is disabled, the application keeps the access
+and shows the last card received.
+
 Members sign in on their own Galette, in the browser (OAuth 2, `api-oauth2`
 feature flag). They stay signed in as long as the application is used online at
 least once every 90 days. The last membership card received is kept, encrypted, to be

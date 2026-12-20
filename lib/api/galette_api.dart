@@ -11,6 +11,9 @@ enum ApiError {
   network,
   unauthorized,
   forbidden,
+
+  /// Turned off by an administrator: the access works again once it is back.
+  disabled,
   unavailable,
   throttled,
   server,
@@ -102,6 +105,26 @@ Future<http.Response> sendRequest(
   }
 }
 
+/// Type of the problem answered while the API is disabled on an instance.
+const _disabledType = 'tag:galette.eu,2026:api-disabled';
+
+/// Whether a refusal only means that the API is disabled on the instance.
+///
+/// OAuth endpoints have their own errors, `unauthorized_client` in that case.
+bool isApiDisabled(http.Response response) {
+  if (response.statusCode != 403) {
+    return false;
+  }
+  try {
+    return switch (jsonDecode(utf8.decode(response.bodyBytes))) {
+      {'type': _disabledType} || {'error': 'unauthorized_client'} => true,
+      _ => false,
+    };
+  } on FormatException {
+    return false;
+  }
+}
+
 /// Read the object a successful response contains.
 Map<String, dynamic> readJson(http.Response response) {
   switch (response.statusCode) {
@@ -110,7 +133,9 @@ Map<String, dynamic> readJson(http.Response response) {
     case 401:
       throw const ApiException(ApiError.unauthorized);
     case 403:
-      throw const ApiException(ApiError.forbidden);
+      throw ApiException(
+        isApiDisabled(response) ? ApiError.disabled : ApiError.forbidden,
+      );
     case 429:
       throw const ApiException(ApiError.throttled);
     case >= 500:

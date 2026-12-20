@@ -197,6 +197,28 @@ Future<GaletteApp> galetteApp(
   return GaletteApp(session: session, settings: settings, lock: lock);
 }
 
+/// What the API answers while it is disabled.
+http.Response disabledResponse() => http.Response(
+  jsonEncode({
+    'type': 'tag:galette.eu,2026:api-disabled',
+    'title': 'API disabled',
+    'status': 403,
+    'detail': 'The API is disabled on this instance.',
+  }),
+  403,
+  headers: {'content-type': 'application/problem+json'},
+);
+
+/// What OAuth answers while the API is disabled.
+http.Response disabledTokenResponse() => http.Response(
+  jsonEncode({
+    'error': 'unauthorized_client',
+    'error_description': 'The API is disabled on this instance.',
+  }),
+  403,
+  headers: {'content-type': 'application/json'},
+);
+
 http.Response meResponse(Map<String, dynamic> member) => http.Response.bytes(
   utf8.encode(
     jsonEncode({
