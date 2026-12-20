@@ -3,6 +3,7 @@
   "cards": [
     {
       "title": "First version",
+      "version": "1.0",
       "status": "progress",
       "progress": 0,
       "summary": "Let members find their Galette membership on their phone or tablet, with an application for Android, and iOS if possible.",
@@ -35,6 +36,7 @@
     },
     {
       "title": "Check memberships with a QR code",
+      "version": "Later",
       "status": "idea",
       "progress": 0,
       "summary": "Let an association check at the entrance of an event, or at the counter, that someone is a member and that their membership is up to date, by scanning the QR code of their membership card.",
@@ -71,6 +73,7 @@
     },
     {
       "title": "Contributions, reminders and directory",
+      "version": "Later",
       "status": "idea",
       "progress": 0,
       "summary": "Find your own contributions, get a reminder before your membership expires, unlock the application with a fingerprint and, for those in charge, keep the members directory at hand.",
@@ -99,6 +102,7 @@
     },
     {
       "title": "Update data",
+      "version": "Later",
       "status": "idea",
       "progress": null,
       "summary": "Let members update their own data from the mobile application.",
@@ -106,6 +110,7 @@
     },
     {
       "title": "Distribution",
+      "version": "Later",
       "status": "idea",
       "progress": 12,
       "summary": "Make the mobile application easy to install and to keep up to date.",

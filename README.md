@@ -20,8 +20,8 @@ What the theme does not plan for an application is overridden here:
 Their strings are in `_data/mobile.yml`.
 
 The roadmap page shows the cards of the
-[Galette roadmap](https://github.com/orgs/galette/projects/5) that are about the
-application. `bin/roadmap.py` writes them to `_data/roadmap.json`: run it and
+[Galette roadmap](https://github.com/orgs/galette/projects/5) that have a “Mobile
+version”. `bin/roadmap.py` writes them to `_data/roadmap.json`: run it and
 commit the result after changing a card, then translate any new text in
 `_data/mobile.yml`.
 
