@@ -1,0 +1,14 @@
+{%- comment -%} Overrides the theme, whose footer speaks of a plugin and links to its COPYING file. {%- endcomment -%}
+{%- assign mobile_strings = site.data.mobile[cur_lang] | default: site.data.mobile.en -%}
+<footer class="site-footer">
+  <p class="footer-line">
+    {{ mobile_strings.footer }}
+    <a href="{{ site.galette_contact_url | default: 'https://galette.eu/site/contact/' }}">{{ t_contact }}</a>
+  </p>
+  <p class="footer-line">
+    <a href="https://github.com/galette/mobile/blob/HEAD/LICENSE">{{ t_code_license }}</a> &mdash;
+    <a href="https://creativecommons.org/licenses/by-sa/4.0/">{{ t_content_license }}</a> &mdash;
+    <a rel="cc:attributionURL" href="https://galette.eu"><span rel="cc:attributionName">&copy; {{ site.author }}</span></a>
+  </p>
+  {% include social.html %}
+</footer>

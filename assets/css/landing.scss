@@ -1,0 +1,93 @@
+---
+---
+
+// Overrides the file of the theme: the same imports, then the screens in phones.
+@import "galette/variables";
+@import "galette/landing";
+
+@mixin phone {
+    box-sizing: border-box;
+    border: 9px solid #0c0c0d;
+    border-radius: 36px;
+    background: #0c0c0d;
+    // The thin edge keeps a dark phone visible on a dark band.
+    box-shadow: 0 0 0 2px #6b6e70, 0 18px 40px rgba(0, 0, 0, .3);
+}
+
+.landing {
+    /** Header: two phones instead of the laptop. */
+    .laptop {
+        margin: 40px 0 0;
+        padding: 0;
+        background: none;
+
+        &::after {
+            content: none;
+        }
+
+        .screen {
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            gap: 24px;
+            overflow: visible;
+            background: none;
+        }
+
+        p,
+        p + p {
+            display: block;
+            flex: 0 1 270px;
+            min-width: 0;
+        }
+
+        p + p {
+            margin-top: 56px;
+        }
+
+        img {
+            @include phone;
+        }
+    }
+
+    /** Bands: one phone beside the text. */
+    .shots {
+        display: flex;
+        justify-content: center;
+
+        img {
+            @include phone;
+            width: 300px;
+        }
+    }
+
+    /** The link after a button goes to the next line as a whole. */
+    .words > p.go > a {
+        display: inline-block;
+    }
+
+    @media (max-width: 860px) {
+        .laptop {
+            margin-top: 8px;
+
+            .screen {
+                gap: 14px;
+            }
+
+            p + p {
+                margin-top: 32px;
+            }
+        }
+    }
+
+    @media (max-width: 560px) {
+        .laptop img {
+            border-width: 6px;
+            border-radius: 24px;
+        }
+
+        .shots img {
+            width: 270px;
+        }
+    }
+}

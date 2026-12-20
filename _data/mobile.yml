@@ -1,0 +1,7 @@
+# The strings of the overridden includes, by language. English is the fallback.
+en:
+  status: In preparation
+  footer: Galette mobile is developed by the Galette team.
+fr:
+  status: En préparation
+  footer: Galette mobile est développée par l’équipe Galette.
