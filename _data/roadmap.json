@@ -5,28 +5,28 @@
       "title": "First version",
       "version": "1.0",
       "status": "progress",
-      "progress": 0,
+      "progress": 83,
       "summary": "Let members find their Galette membership on their phone or tablet, with an application for Android, and iOS if possible.",
       "steps": [
         {
           "text": "Sign in from the browser: the application never sees the password",
-          "done": false
+          "done": true
         },
         {
           "text": "Show the member's own profile",
-          "done": false
+          "done": true
         },
         {
           "text": "Membership card, with the state of the dues",
-          "done": false
+          "done": true
         },
         {
           "text": "Keep the card available offline",
-          "done": false
+          "done": true
         },
         {
           "text": "English and French",
-          "done": false
+          "done": true
         },
         {
           "text": "Try it with a real Galette, on phones and tablets",
@@ -112,7 +112,7 @@
       "title": "Distribution",
       "version": "Later",
       "status": "idea",
-      "progress": 12,
+      "progress": 38,
       "summary": "Make the mobile application easy to install and to keep up to date.",
       "steps": [
         {
@@ -121,11 +121,11 @@
         },
         {
           "text": "Public repository",
-          "done": false
+          "done": true
         },
         {
           "text": "Automatic checks and test builds",
-          "done": false
+          "done": true
         },
         {
           "text": "Signed releases, with version numbers",
