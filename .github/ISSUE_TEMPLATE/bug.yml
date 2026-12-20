@@ -1,0 +1,52 @@
+name: Report a bug / Signaler un bogue
+description: Something does not work as it should in the application. / Quelque chose ne fonctionne pas comme prévu dans l'application.
+type: Bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for taking the time to report a bug. You can write in English or French.
+        This form is for the mobile application. If the problem also shows in your browser, [report it for Galette](https://github.com/galette/galette/issues/new/choose) instead. A security issue must be [reported privately](https://github.com/galette/mobile/security/advisories/new).
+
+        Merci de prendre le temps de signaler un bogue. Vous pouvez écrire en français ou en anglais.
+        Ce formulaire concerne l'application mobile. Si le problème apparaît aussi dans votre navigateur, [signalez-le plutôt pour Galette](https://github.com/galette/galette/issues/new/choose). Une faille de sécurité doit être [signalée en privé](https://github.com/galette/mobile/security/advisories/new).
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Android
+        - iOS
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and system version / Appareil et version du système
+      placeholder: "Galaxy Tab A8, Android 14"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Application version
+      description: The version, or where you got the application from. / La version, ou l'endroit d'où vient l'application.
+    validations:
+      required: true
+  - type: input
+    id: galette
+    attributes:
+      label: Galette version
+      description: Shown at the bottom of every page of your Galette. / Affichée en bas de chaque page de votre Galette.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is the problem?
+      description: What you did, what happened, and what you expected instead. / Ce que vous avez fait, ce qui s'est passé, et ce que vous attendiez.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error messages and screenshots
+      description: The exact error message, or a screenshot. Remove personal data first. / Le message d'erreur exact ou une capture d'écran. Retirez d'abord les données personnelles.
