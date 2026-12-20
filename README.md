@@ -7,7 +7,8 @@ development and behind the `api` feature flag.
 
 Members sign in on their own Galette, in the browser (OAuth 2, `api-oauth2`
 feature flag). They stay signed in as long as the application is used at least
-once every 90 days.
+once every 90 days. The last membership card received is kept, encrypted, to be
+shown offline; signing out erases it.
 
 ## Requirements
 

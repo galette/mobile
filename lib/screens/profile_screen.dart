@@ -10,44 +10,36 @@ import 'error_message.dart';
 import 'galette_card.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key, required this.session, required this.api});
+  const ProfileScreen({super.key, required this.session});
 
   final Session session;
-  final GaletteApi api;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  Member? _member;
   ApiError? _error;
 
   @override
   void initState() {
     super.initState();
-    _member = widget.session.member;
-    if (_member == null) {
+    if (!widget.session.memberIsFresh) {
       _load();
     }
   }
 
   Future<void> _load() async {
-    Member? member;
     ApiError? error;
     try {
-      member = await widget.api.getMe();
+      await widget.session.refreshMember();
     } on ApiException catch (e) {
       error = e.error;
     }
     if (!mounted) {
       return;
     }
-    setState(() {
-      // keep what is already shown when a refresh fails
-      _member = member ?? _member;
-      _error = error;
-    });
+    setState(() => _error = error);
   }
 
   void _retry() {
@@ -68,7 +60,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final member = _member;
+    final member = widget.session.member;
     final error = _error;
     return Scaffold(
       appBar: AppBar(
@@ -89,9 +81,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
                 children: [
+                  // the card comes first: it may be shown at an entrance
+                  if (member != null) ..._card(context, member),
                   if (error != null) ...[
+                    const SizedBox(height: 16),
                     _ErrorCard(
-                      message: errorMessage(l10n, error),
+                      message: member != null && error == ApiError.network
+                          ? l10n.offline
+                          : errorMessage(l10n, error),
                       // trying a refused token again is pointless
                       action: error == ApiError.unauthorized
                           ? l10n.signInAgain
@@ -100,7 +97,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ? _signOut
                           : _retry,
                     ),
-                    const SizedBox(height: 16),
                   ],
                   if (member != null) ..._details(context, member),
                 ],
@@ -109,16 +105,40 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  String? _date(BuildContext context, DateTime? value) => value == null
+      ? null
+      : DateFormat.yMMMMd(Localizations.localeOf(context).toLanguageTag())
+            .format(value);
+
+  /// The card, and how old what it says is.
+  List<Widget> _card(BuildContext context, Member member) {
+    final theme = Theme.of(context);
+    final received = widget.session.memberDate?.toLocal();
+    return [
+      _MemberCard(member: member, dueDate: _date(context, member.dueDate)),
+      if (received != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Text(
+            AppLocalizations.of(context).receivedOn(
+              _date(context, received)!,
+              MaterialLocalizations.of(context)
+                  .formatTimeOfDay(TimeOfDay.fromDateTime(received)),
+            ),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+    ];
+  }
+
   List<Widget> _details(BuildContext context, Member member) {
     final l10n = AppLocalizations.of(context);
-    final format = DateFormat.yMMMMd(
-      Localizations.localeOf(context).toLanguageTag(),
-    );
-    String? date(DateTime? value) =>
-        value == null ? null : format.format(value);
+    String? date(DateTime? value) => _date(context, value);
 
     return [
-      _MemberCard(member: member, dueDate: date(member.dueDate)),
       _Section(
         title: l10n.sectionMembership,
         rows: [
