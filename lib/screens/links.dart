@@ -18,19 +18,39 @@ Uri? phoneLink(String number) {
   return Uri(scheme: 'tel', path: international ? '+$digits' : digits);
 }
 
+/// The address to write to, or null when it does not look like one.
+Uri? mailLink(String address) {
+  final trimmed = address.trim();
+  if (!RegExp(r'^[^@\s]+@[^@\s]+$').hasMatch(trimmed)) {
+    return null;
+  }
+  return Uri(scheme: 'mailto', path: trimmed);
+}
+
 /// Opens the dialer on [link], or says why it could not.
-Future<void> dial(BuildContext context, Uri link) async {
+Future<void> dial(BuildContext context, Uri link) =>
+    _open(context, link, (l10n) => l10n.cannotCall);
+
+/// Opens a new email to [link], or says why it could not.
+Future<void> write(BuildContext context, Uri link) =>
+    _open(context, link, (l10n) => l10n.cannotWrite);
+
+Future<void> _open(
+  BuildContext context,
+  Uri link,
+  String Function(AppLocalizations) failure,
+) async {
   var opened = false;
   try {
     opened = await openLink(link);
   } catch (_) {
-    // a device without any dialer: told below
+    // a device without any application for it: told below
   }
   if (!opened && context.mounted) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context).cannotCall)),
+        SnackBar(content: Text(failure(AppLocalizations.of(context)))),
       );
   }
 }
