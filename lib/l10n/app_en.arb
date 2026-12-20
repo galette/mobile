@@ -79,5 +79,23 @@
   "mobilePhone": "Mobile phone",
   "address": "Address",
   "login": "Username",
-  "creationDate": "Member since"
+  "creationDate": "Member since",
+  "myContributions": "My contributions",
+  "contribution": "Contribution",
+  "contributionsNone": "No contribution recorded.",
+  "kindMembership": "Membership fee",
+  "kindDonation": "Donation",
+  "period": "From {begin} to {end}",
+  "@period": {
+    "placeholders": {
+      "begin": {"type": "String"},
+      "end": {"type": "String"}
+    }
+  },
+  "paymentCash": "Cash",
+  "paymentCard": "Credit card",
+  "paymentCheck": "Check",
+  "paymentTransfer": "Transfer",
+  "paymentOther": "Other payment",
+  "paymentSchedule": "Payment schedule"
 }

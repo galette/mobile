@@ -13,3 +13,26 @@ Future<void> signOut(BuildContext context, Session session) async {
     messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 }
+
+/// Closes a screen opened above the login one once signed out.
+mixin CloseOnceSignedOut<T extends StatefulWidget> on State<T> {
+  Session get session;
+
+  @override
+  void initState() {
+    super.initState();
+    session.addListener(_closeOnceSignedOut);
+  }
+
+  @override
+  void dispose() {
+    session.removeListener(_closeOnceSignedOut);
+    super.dispose();
+  }
+
+  void _closeOnceSignedOut() {
+    if (session.api == null) {
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    }
+  }
+}

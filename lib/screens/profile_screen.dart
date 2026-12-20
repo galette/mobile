@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../api/galette_api.dart';
@@ -10,7 +9,9 @@ import '../session/app_lock.dart';
 import '../session/session.dart';
 import '../settings.dart';
 import '../theme.dart';
-import 'error_message.dart';
+import 'contributions_screen.dart';
+import 'error_card.dart';
+import 'format.dart';
 import 'galette_card.dart';
 import 'section.dart';
 import 'settings_screen.dart';
@@ -86,6 +87,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _load();
   }
 
+  Future<void> _openContributions() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ContributionsScreen(session: widget.session),
+      ),
+    );
+    // access withdrawn meanwhile: say so
+    if (mounted && widget.session.member == null) {
+      _retry();
+    }
+  }
+
   Future<void> _signOut() => signOut(context, widget.session);
 
   void _openSettings() => Navigator.of(context).push(
@@ -103,9 +116,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final l10n = AppLocalizations.of(context);
     final member = widget.session.member;
     final error = _error;
-    // nothing to worry about once there is a card to show
-    final offline = member != null && error == ApiError.network;
-    final calm = offline || (member != null && error == ApiError.disabled);
     final margin = max(20.0, (MediaQuery.sizeOf(context).width - 600) / 2);
     return Scaffold(
       appBar: AppBar(
@@ -130,18 +140,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   if (member != null) ..._card(context, member),
                   if (error != null) ...[
                     const SizedBox(height: 16),
-                    _ErrorCard(
-                      message: offline
-                          ? l10n.offline
-                          : errorMessage(l10n, error),
-                      calm: calm,
-                      // trying a refused token again is pointless
-                      action: error == ApiError.unauthorized
-                          ? l10n.signInAgain
-                          : l10n.retry,
-                      onPressed: error == ApiError.unauthorized
-                          ? _signOut
-                          : _retry,
+                    ErrorCard(
+                      error: error,
+                      hasData: member != null,
+                      onRetry: _retry,
+                      onSignInAgain: _signOut,
                     ),
                   ],
                   if (member != null) ..._details(context, member),
@@ -151,10 +154,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  String? _date(BuildContext context, DateTime? value) => value == null
-      ? null
-      : DateFormat.yMMMMd(Localizations.localeOf(context).toLanguageTag())
-            .format(value);
+  String? _date(BuildContext context, DateTime? value) =>
+      value == null ? null : formatDate(context, value);
 
   /// The card, and how old what it says is.
   List<Widget> _card(BuildContext context, Member member) {
@@ -184,19 +185,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final l10n = AppLocalizations.of(context);
     String? date(DateTime? value) => _date(context, value);
     // missing values are left out, and so are sections without any
-    List<Widget> section(String title, List<(String, String?)> rows) {
+    List<Widget> section(
+      String title,
+      List<(String, String?)> rows, [
+      Widget? link,
+    ]) {
       final values = [
         for (final (label, value) in rows)
           if (value != null) SectionValue(label: label, value: value),
+        ?link,
       ];
       return [if (values.isNotEmpty) Section(title: title, children: values)];
     }
 
     return [
-      ...section(l10n.sectionMembership, [
-        (l10n.number, member.number),
-        (l10n.creationDate, date(member.creationDate)),
-      ]),
+      ...section(
+        l10n.sectionMembership,
+        [
+          (l10n.number, member.number),
+          (l10n.creationDate, date(member.creationDate)),
+        ],
+        ListTile(
+          title: Text(l10n.myContributions),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: _openContributions,
+        ),
+      ),
       ...section(l10n.sectionContact, [
         (l10n.email, member.email),
         (l10n.phone, member.phone),
@@ -327,44 +341,6 @@ class _Badge extends StatelessWidget {
           color: late ? GaletteColors.onDueLate : GaletteColors.onDueOk,
           fontSize: 15,
           fontWeight: FontWeight.bold,
-        ),
-      ),
-    );
-  }
-}
-
-class _ErrorCard extends StatelessWidget {
-  const _ErrorCard({
-    required this.message,
-    required this.calm,
-    required this.action,
-    required this.onPressed,
-  });
-
-  final String message;
-  final bool calm;
-  final String action;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Card(
-      color: calm ? null : colors.errorContainer,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: calm ? colors.onSurface : colors.onErrorContainer,
-              ),
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton(onPressed: onPressed, child: Text(action)),
-          ],
         ),
       ),
     );

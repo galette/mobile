@@ -68,5 +68,17 @@
   "mobilePhone": "Mobile",
   "address": "Adresse",
   "login": "Identifiant",
-  "creationDate": "Membre depuis"
+  "creationDate": "Membre depuis",
+  "myContributions": "Mes contributions",
+  "contribution": "Contribution",
+  "contributionsNone": "Aucune contribution enregistrée.",
+  "kindMembership": "Cotisation",
+  "kindDonation": "Don",
+  "period": "Du {begin} au {end}",
+  "paymentCash": "Espèces",
+  "paymentCard": "Carte de crédit",
+  "paymentCheck": "Chèque",
+  "paymentTransfer": "Virement",
+  "paymentOther": "Autre paiement",
+  "paymentSchedule": "Échéancier de paiement"
 }

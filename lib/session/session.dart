@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import '../api/contribution.dart';
 import '../api/galette_api.dart';
 import '../api/member.dart';
 import '../api/oauth.dart';
@@ -212,16 +213,8 @@ class Session extends ChangeNotifier {
     try {
       member = await api.getMe();
     } on ApiException catch (e) {
-      // access withdrawn: the card must not be shown any longer
-      if (identical(api, _api) &&
-          (e.error == ApiError.unauthorized || e.error == ApiError.forbidden)) {
-        _forgetMember();
-        try {
-          await _store.clearMember();
-        } catch (_) {
-          // refused again at next launch
-        }
-        notifyListeners();
+      if (e.error == ApiError.unauthorized || e.error == ApiError.forbidden) {
+        await _withdrawMember(api);
       }
       rethrow;
     }
@@ -230,6 +223,40 @@ class Session extends ChangeNotifier {
       await _keepMember(member);
       notifyListeners();
     }
+  }
+
+  /// The contributions of the member signed in, most recent first.
+  ///
+  /// They are not stored on the device.
+  Future<List<Contribution>> getContributions() async {
+    final api = _api;
+    final member = _member;
+    if (api == null || member == null) {
+      return const [];
+    }
+    try {
+      return await api.getContributions(member.id);
+    } on ApiException catch (e) {
+      // the card may still be allowed when contributions are not
+      if (e.error == ApiError.unauthorized) {
+        await _withdrawMember(api);
+      }
+      rethrow;
+    }
+  }
+
+  /// Access withdrawn: the card must not be shown any longer.
+  Future<void> _withdrawMember(GaletteApi api) async {
+    if (!identical(api, _api)) {
+      return;
+    }
+    _forgetMember();
+    try {
+      await _store.clearMember();
+    } catch (_) {
+      // refused again at next launch
+    }
+    notifyListeners();
   }
 
   Future<void> _keepMember(Member member) async {

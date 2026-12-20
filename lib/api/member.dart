@@ -1,3 +1,5 @@
+import 'json_fields.dart';
+
 /// State of a membership, computed from the fields sent by the API.
 enum DueStatus { free, upToDate, expired, none }
 
@@ -20,20 +22,20 @@ class Member {
   Map<String, dynamic> toJson() => _json;
 
   int get id => _json['id'] as int;
-  String? get number => _string('number');
-  String? get status => _label('status');
-  String? get name => _string('name');
-  String? get surname => _string('surname');
-  String? get companyName => _string('company_name');
-  String? get nickname => _string('nickname');
-  String? get job => _string('job');
-  String? get email => _string('email');
-  String? get phone => _string('phone');
-  String? get mobilePhone => _string('gsm');
-  String? get login => _string('login');
-  DateTime? get birthdate => _date('birthdate');
-  DateTime? get creationDate => _date('creation_date');
-  DateTime? get dueDate => _date('due_date');
+  String? get number => _json.string('number');
+  String? get status => _json.label('status');
+  String? get name => _json.string('name');
+  String? get surname => _json.string('surname');
+  String? get companyName => _json.string('company_name');
+  String? get nickname => _json.string('nickname');
+  String? get job => _json.string('job');
+  String? get email => _json.string('email');
+  String? get phone => _json.string('phone');
+  String? get mobilePhone => _json.string('gsm');
+  String? get login => _json.string('login');
+  DateTime? get birthdate => _json.date('birthdate');
+  DateTime? get creationDate => _json.date('creation_date');
+  DateTime? get dueDate => _json.date('due_date');
 
   /// Only false when Galette says so: the field may not be visible.
   bool get active => _json['active'] != false;
@@ -46,12 +48,15 @@ class Member {
 
   /// Postal address, one element per line; null when there is none.
   String? get fullAddress {
-    final town = [_string('zipcode'), _string('town')].nonNulls.join(' ');
+    final town = [
+      _json.string('zipcode'),
+      _json.string('town'),
+    ].nonNulls.join(' ');
     final lines = [
-      _string('address'),
+      _json.string('address'),
       if (town.isNotEmpty) town,
-      _string('region'),
-      _string('country'),
+      _json.string('region'),
+      _json.string('country'),
     ].nonNulls;
     return lines.isEmpty ? null : lines.join('\n');
   }
@@ -71,21 +76,5 @@ class Member {
     // the membership is still valid on its last day
     final today = DateTime(now.year, now.month, now.day);
     return due.isBefore(today) ? DueStatus.expired : DueStatus.upToDate;
-  }
-
-  String? _string(String key) {
-    final value = _json[key];
-    return value is String && value.trim().isNotEmpty ? value.trim() : null;
-  }
-
-  String? _label(String key) {
-    final value = _json[key];
-    final label = value is Map ? value['label'] : null;
-    return label is String && label.isNotEmpty ? label : null;
-  }
-
-  DateTime? _date(String key) {
-    final value = _string(key);
-    return value == null ? null : DateTime.tryParse(value);
   }
 }
