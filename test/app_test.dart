@@ -193,7 +193,12 @@ void main() {
 
   testWidgets('asks for an old card again when coming back', (tester) async {
     var requests = 0;
-    await start(tester, MemoryStore(credentials, storedMember()), (_) async {
+    await start(tester, MemoryStore(credentials, storedMember()), (
+      request,
+    ) async {
+      if (!request.url.path.endsWith('/me')) {
+        return http.Response('{}', 403);
+      }
       requests++;
       return requests == 1
           ? throw http.ClientException('offline')

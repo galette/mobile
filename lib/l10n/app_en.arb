@@ -97,5 +97,15 @@
   "paymentCheck": "Check",
   "paymentTransfer": "Transfer",
   "paymentOther": "Other payment",
-  "paymentSchedule": "Payment schedule"
+  "paymentSchedule": "Payment schedule",
+  "members": "Members",
+  "membersSearch": "Search by name",
+  "membersSearchClear": "Clear the search",
+  "membersNone": "No member found.",
+  "membersCount": "{count, plural, =1{1 member} other{{count} members}}",
+  "@membersCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  }
 }
