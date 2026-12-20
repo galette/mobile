@@ -138,7 +138,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _openChild(int index) => _open(
-    MemberScreen(session: widget.session, list: _children, index: index),
+    MemberScreen(
+      session: widget.session,
+      list: _children,
+      index: index,
+      title: AppLocalizations.of(context).myFamily,
+      position: (l10n, position, count) => l10n.childPosition(position, count),
+    ),
   );
 
   Future<void> _signOut() => signOut(context, widget.session);

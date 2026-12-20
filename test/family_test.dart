@@ -61,7 +61,7 @@ void main() {
     await tester.ensureVisible(find.text('Name2 Ann'));
     await tester.tap(find.text('Name2 Ann'));
     await tester.pumpAndSettle();
-    expect(find.text('Member 2 of 2'), findsOneWidget);
+    expect(find.bySemanticsLabel('Child 2 of 2'), findsOneWidget);
     expect(find.text('Ann Name2'), findsOneWidget);
     expect(find.text('My contributions'), findsNothing);
 
