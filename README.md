@@ -7,6 +7,10 @@ Mobile application for [Galette](https://galette.eu), built with [Flutter](https
 > (`/api/v1`, `api` feature flag), which is still under development and not part
 > of any Galette release.
 
+Members sign in on their own Galette, in the browser (OAuth 2, `api-oauth2`
+feature flag). They stay signed in as long as the application is used at least
+once every 90 days.
+
 ## Requirements
 
 - Flutter 3.50 or later (stable channel)
@@ -21,6 +25,14 @@ Run `flutter doctor` to check your setup.
 ```
 flutter pub get
 flutter run
+```
+
+Debug builds accept plain `http` addresses, release ones require `https`. To use
+a Galette instance served on your computer from an emulator or a USB device,
+forward its port, then sign in to `http://127.0.0.1:<port>`:
+
+```
+adb reverse tcp:<port> tcp:<port>
 ```
 
 Before committing:
