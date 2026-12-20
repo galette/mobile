@@ -44,6 +44,7 @@ class MemoryStore implements CredentialsStore {
   Uri? address;
   StoredMember? member;
   bool failing = false;
+  bool memberFailing = false;
 
   void _check() {
     if (failing) {
@@ -80,6 +81,9 @@ class MemoryStore implements CredentialsStore {
   @override
   Future<void> writeMember(StoredMember stored) async {
     _check();
+    if (memberFailing) {
+      throw Exception('storage');
+    }
     member = stored;
   }
 

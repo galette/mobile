@@ -223,6 +223,24 @@ void main() {
     });
   }
 
+  testWidgets('asks for the card once at a time', (tester) async {
+    var requests = 0;
+    final answer = Completer<http.Response>();
+    await start(tester, MemoryStore(credentials, storedMember()), (_) {
+      requests++;
+      return answer.future;
+    });
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(requests, 1);
+
+    answer.complete(meResponse({'surname': 'Zoé', 'due_free': true}));
+    await tester.pumpAndSettle();
+    expect(find.text('Exempt from membership fees'), findsOneWidget);
+  });
+
   testWidgets('keeps nothing received after signing out', (tester) async {
     final answer = Completer<http.Response>();
     final store = MemoryStore(credentials, storedMember());

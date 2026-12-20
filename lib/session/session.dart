@@ -128,6 +128,8 @@ class Session extends ChangeNotifier {
     try {
       member = await api.getMe();
       try {
+        // never show the card of someone else, left by an unreadable session
+        await _store.clearMember();
         // maybe renewed already
         await _store.write(api.credentials);
       } catch (_) {
@@ -194,7 +196,10 @@ class Session extends ChangeNotifier {
 
   Future<void> signOut() async {
     final api = _api;
-    final credentials = api?.credentials;
+    // signed out, or about to be
+    if (api == null) {
+      return;
+    }
     // first: an answer received from now on must not be stored
     _api = null;
     try {
@@ -206,9 +211,7 @@ class Session extends ChangeNotifier {
     _forgetMember();
     notifyListeners();
 
-    if (credentials != null) {
-      await _revoke(credentials);
-    }
+    await _revoke(api.credentials);
   }
 
   Future<void> _revoke(Credentials credentials) async {

@@ -26,6 +26,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   late final AppLifecycleListener _lifecycle;
   ApiError? _error;
+  Future<void>? _loading;
 
   @override
   void initState() {
@@ -51,7 +52,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  Future<void> _load() async {
+  // one at a time: an older answer must not replace a newer one
+  Future<void> _load() =>
+      _loading ??= _refresh().whenComplete(() => _loading = null);
+
+  Future<void> _refresh() async {
     ApiError? error;
     try {
       await widget.session.refreshMember();

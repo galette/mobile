@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:galette/api/galette_api.dart';
+import 'package:galette/api/member.dart';
 import 'package:galette/api/oauth.dart';
 import 'package:galette/app.dart';
 import 'package:galette/session/browser.dart';
@@ -255,6 +256,42 @@ void main() {
     );
     await pumpEventQueue();
     expect(instance.revoked, ['refresh_new']);
+  });
+
+  test('does not keep the card of someone else', () async {
+    store
+      ..member = (
+        member: Member.fromJson({'id': 2, 'surname': 'Ana'}),
+        date: DateTime(2026),
+      )
+      ..memberFailing = true;
+    final session = Session(
+      store: store,
+      client: MockClient(instance.call),
+      browser: instance.browser,
+    );
+    addTearDown(session.dispose);
+    await session.signInWithBrowser(Uri.parse('https://example.org'));
+    expect(session.member!.displayName, 'Zoé');
+    expect(store.member, isNull);
+  });
+
+  test('stays signed in when signing out twice fails', () async {
+    store.value = oauthCredentials;
+    final session = Session(store: store, client: MockClient(instance.call));
+    addTearDown(session.dispose);
+    await session.restore();
+
+    store.failing = true;
+    final first = expectLater(
+      session.signOut(),
+      throwsA(isA<StorageException>()),
+    );
+    store.failing = false;
+    await session.signOut();
+    await first;
+    expect(session.api, isNotNull);
+    expect(store.value, isNotNull);
   });
 
   test('keeps an access renewed too slowly', () async {
