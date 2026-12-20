@@ -1,0 +1,34 @@
+name: iOS
+
+# Only by hand: macOS minutes are expensive as long as the repository is private.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    name: iOS unsigned build
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.3
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter build ios --release --no-codesign
+      # an unsigned package: whoever installs it signs it with their own account
+      - name: Package
+        run: |
+          mkdir Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qry galette-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v7
+        with:
+          name: galette-ios-unsigned
+          path: galette-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
