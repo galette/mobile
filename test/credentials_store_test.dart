@@ -1,6 +1,7 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:galette/api/member.dart';
+import 'package:galette/api/oauth.dart';
 import 'package:galette/session/credentials_store.dart';
 
 import 'helpers.dart';
@@ -50,6 +51,21 @@ void main() {
 
     await store.clear();
     expect(await store.readMember(), isNull);
+  });
+
+  test('keeps the sign-in waiting for the browser', () async {
+    FlutterSecureStorage.setMockInitialValues({});
+    expect(await store.readAttempt(), isNull);
+
+    final attempt = AuthorizationAttempt(credentials.baseUrl);
+    await store.writeAttempt(attempt);
+    final kept = await store.readAttempt();
+    expect(kept!.toJson(), attempt.toJson());
+    expect(kept.url, attempt.url);
+    expect(kept.isExpired, isFalse);
+
+    await store.clearAttempt();
+    expect(await store.readAttempt(), isNull);
   });
 
   test('clears an unreadable entry', () async {

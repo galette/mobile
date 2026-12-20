@@ -25,11 +25,13 @@ class Session extends ChangeNotifier {
     required this._store,
     required this._client,
     this._browser = systemBrowser,
+    this._lateAnswer = systemLateAnswer,
   });
 
   final CredentialsStore _store;
   final http.Client _client;
   final Browser _browser;
+  final LateAnswer _lateAnswer;
 
   bool _restored = false;
   GaletteApi? _api;
@@ -54,7 +56,7 @@ class Session extends ChangeNotifier {
   /// Whether [member] was received since the application was started.
   bool get memberIsFresh => _memberIsFresh;
 
-  /// Last instance used, kept once signed out.
+  /// Last instance used, or tried, kept once signed out.
   Uri? get lastAddress => _lastAddress;
 
   Future<void> restore() async {
@@ -77,6 +79,8 @@ class Session extends ChangeNotifier {
         // unreadable: Galette will send it again
       }
     }
+    // closed while signing in: the address must not have to be typed again
+    _lastAddress = (await _readAttempt())?.baseUrl ?? _lastAddress;
     _restored = true;
     notifyListeners();
   }
@@ -105,8 +109,60 @@ class Session extends ChangeNotifier {
   Future<void> signInWithBrowser(Uri baseUrl) async {
     final oauth = OAuthApi(_client);
     final attempt = AuthorizationAttempt(await _findRoot(oauth, baseUrl));
-    final code = attempt.readCode(await _browser(attempt.url));
-    await signIn(await oauth.exchange(attempt, code));
+    try {
+      await _store.writeAttempt(attempt);
+    } catch (_) {
+      // only needed if the application is closed meanwhile
+    }
+    final String answer;
+    try {
+      answer = await _browser(attempt.url);
+    } finally {
+      await _clearAttempt();
+    }
+    await _finish(attempt, answer);
+  }
+
+  /// The answer of a browser opened before the application was closed by the
+  /// system, if any. To be given to [resumeSignIn].
+  Future<String?> takeLateAnswer() => _lateAnswer();
+
+  /// Finish signing in, from the answer to the attempt left by a previous
+  /// launch. Does nothing without any.
+  Future<void> resumeSignIn(String answer) async {
+    final attempt = await _readAttempt();
+    if (attempt == null) {
+      return;
+    }
+    // an attempt is only used once
+    await _clearAttempt();
+    await _finish(attempt, answer);
+  }
+
+  Future<void> _finish(AuthorizationAttempt attempt, String answer) async {
+    final code = attempt.readCode(answer);
+    await signIn(await OAuthApi(_client).exchange(attempt, code));
+  }
+
+  Future<AuthorizationAttempt?> _readAttempt() async {
+    try {
+      final attempt = await _store.readAttempt();
+      if (attempt == null || !attempt.isExpired) {
+        return attempt;
+      }
+    } catch (_) {
+      // unreadable: of no use
+    }
+    await _clearAttempt();
+    return null;
+  }
+
+  Future<void> _clearAttempt() async {
+    try {
+      await _store.clearAttempt();
+    } catch (_) {
+      // it expires, and the next one replaces it
+    }
   }
 
   /// Find the instance from the address of any of its pages.

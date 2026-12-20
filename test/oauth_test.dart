@@ -37,7 +37,7 @@ class FakeInstance {
         return http.Response('', 200);
       case '/oauth/token':
         final body = request.bodyFields;
-        expect(body['client_id'], 'galette-mobile');
+        expectSync(body['client_id'], 'galette-mobile');
         if (body['grant_type'] == 'refresh_token') {
           refreshes++;
           if (body['refresh_token'] != 'refresh_old') {
@@ -49,7 +49,7 @@ class FakeInstance {
           return http.Response('{"error": "unsupported_grant_type"}', 400);
         }
         final hash = sha256.convert(ascii.encode(body['code_verifier']!));
-        expect(base64Url.encode(hash.bytes).replaceAll('=', ''), challenge);
+        expectSync(base64Url.encode(hash.bytes).replaceAll('=', ''), challenge);
         return tokenResponse(valid);
     }
     return http.Response('', 404);
@@ -57,9 +57,9 @@ class FakeInstance {
 
   /// The member agrees.
   Future<String> browser(Uri url) async {
-    expect(url.path, '/oauth/authorize');
+    expectSync(url.path, '/oauth/authorize');
     final params = url.queryParameters;
-    expect(params['code_challenge_method'], 'S256');
+    expectSync(params['code_challenge_method'], 'S256');
     challenge = params['code_challenge'];
     return agree(url);
   }
@@ -168,8 +168,102 @@ void main() {
         expect(find.text(message), findsOneWidget);
       }
       expect(store.value, isNull);
+      expect(store.attempt, isNull);
     });
   }
+
+  group('closed by the system while the browser is open', () {
+    late String answer;
+    late List<String> answers;
+
+    /// Open the browser, then forget everything but what is stored.
+    Future<void> interrupt() async {
+      final opened = Completer<void>();
+      final session = Session(
+        store: store,
+        client: MockClient(instance.call),
+        browser: (url) async {
+          answer = await instance.browser(url);
+          opened.complete();
+          return Completer<String>().future;
+        },
+      );
+      unawaited(session.signInWithBrowser(Uri.parse('https://example.org')));
+      await opened.future;
+      expect(store.attempt, isNotNull);
+      answers = [answer];
+    }
+
+    Future<void> restart(WidgetTester tester) async {
+      final session = Session(
+        store: store,
+        client: MockClient(instance.call),
+        browser: instance.browser,
+        lateAnswer: () async => answers.isEmpty ? null : answers.removeLast(),
+      );
+      addTearDown(session.dispose);
+      await session.restore();
+      await tester.pumpWidget(GaletteApp(session: session));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('finishes signing in', (tester) async {
+      await interrupt();
+      await restart(tester);
+      expect(find.text('Zoé'), findsOneWidget);
+      expect(store.value!.refreshToken, 'refresh_new');
+      expect(store.attempt, isNull);
+    });
+
+    testWidgets('finishes when the answer comes after the screen', (
+      tester,
+    ) async {
+      await interrupt();
+      answers.clear();
+      await restart(tester);
+      // the address does not have to be typed again
+      expect(find.text('https://example.org'), findsOneWidget);
+
+      answers.add(answer);
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(find.text('Zoé'), findsOneWidget);
+    });
+
+    testWidgets('refuses the answer to something else', (tester) async {
+      await interrupt();
+      answers = ['eu.galette:/oauth?code=the-code&state=other'];
+      await restart(tester);
+      expect(
+        find.text('Access to your account was not granted.'),
+        findsOneWidget,
+      );
+      expect(store.value, isNull);
+      expect(store.attempt, isNull);
+    });
+
+    testWidgets('forgets an old attempt', (tester) async {
+      await interrupt();
+      store.attempt!['date'] = DateTime.now()
+          .subtract(const Duration(minutes: 31))
+          .toIso8601String();
+      await restart(tester);
+      expect(find.text('Connect to Galette'), findsOneWidget);
+      expect(store.value, isNull);
+      expect(store.attempt, isNull);
+    });
+
+    testWidgets('only uses an attempt once', (tester) async {
+      await interrupt();
+      store.attempt = null;
+      await restart(tester);
+      expect(find.text('Connect to Galette'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(store.value, isNull);
+    });
+  });
 
   testWidgets('does not open the browser when OAuth is not available', (
     tester,

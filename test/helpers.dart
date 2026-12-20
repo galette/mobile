@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:galette/api/galette_api.dart';
+import 'package:galette/api/oauth.dart';
 import 'package:galette/session/credentials_store.dart';
 import 'package:http/http.dart' as http;
 
@@ -43,6 +44,7 @@ class MemoryStore implements CredentialsStore {
   Credentials? value;
   Uri? address;
   StoredMember? member;
+  Map<String, dynamic>? attempt;
   bool failing = false;
   bool memberFailing = false;
 
@@ -91,6 +93,24 @@ class MemoryStore implements CredentialsStore {
   Future<void> clearMember() async {
     _check();
     member = null;
+  }
+
+  @override
+  Future<AuthorizationAttempt?> readAttempt() async {
+    _check();
+    return attempt == null ? null : AuthorizationAttempt.fromJson(attempt!);
+  }
+
+  @override
+  Future<void> writeAttempt(AuthorizationAttempt attempt) async {
+    _check();
+    this.attempt = attempt.toJson();
+  }
+
+  @override
+  Future<void> clearAttempt() async {
+    _check();
+    attempt = null;
   }
 
   @override

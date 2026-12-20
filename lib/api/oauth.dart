@@ -21,11 +21,32 @@ class AuthorizationRefused implements Exception {
 class AuthorizationAttempt {
   AuthorizationAttempt(this.baseUrl)
     : _state = _random(),
-      _verifier = _random();
+      _verifier = _random(),
+      _date = DateTime.now();
+
+  AuthorizationAttempt.fromJson(Map<String, dynamic> json)
+    : baseUrl = Uri.parse(json['url'] as String),
+      _state = json['state'] as String,
+      _verifier = json['verifier'] as String,
+      _date = DateTime.parse(json['date'] as String);
+
+  /// More than enough to type a password and a second factor.
+  static const lifetime = Duration(minutes: 30);
 
   final Uri baseUrl;
   final String _state;
   final String _verifier;
+  final DateTime _date;
+
+  bool get isExpired => DateTime.now().difference(_date).abs() > lifetime;
+
+  /// What is needed to go on, if the application is closed meanwhile.
+  Map<String, dynamic> toJson() => {
+    'url': baseUrl.toString(),
+    'state': _state,
+    'verifier': _verifier,
+    'date': _date.toUtc().toIso8601String(),
+  };
 
   static String _random() {
     final random = Random.secure();

@@ -27,9 +27,19 @@ class _LoginScreenState extends State<LoginScreen> {
   );
   bool _busy = false;
   String? _error;
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    // the answer may come once this screen is already there
+    _lifecycle = AppLifecycleListener(onResume: _resume);
+    _resume();
+  }
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _url.dispose();
     super.dispose();
   }
@@ -37,12 +47,29 @@ class _LoginScreenState extends State<LoginScreen> {
   Uri? _parseUrl(String value) =>
       parseInstanceUrl(value, allowHttp: kDebugMode);
 
+  /// Go on with a sign-in interrupted by the system closing the application.
+  Future<void> _resume() async {
+    // the browser opened by this screen answers by itself
+    if (_busy) {
+      return;
+    }
+    final answer = await widget.session.takeLateAnswer();
+    if (answer != null && mounted && !_busy) {
+      await _signIn(() => widget.session.resumeSignIn(answer));
+    }
+  }
+
   Future<void> _submit() async {
     if (_busy || !_form.currentState!.validate()) {
       return;
     }
-    final l10n = AppLocalizations.of(context);
     FocusScope.of(context).unfocus();
+    final url = _parseUrl(_url.text)!;
+    await _signIn(() => widget.session.signInWithBrowser(url));
+  }
+
+  Future<void> _signIn(Future<void> Function() action) async {
+    final l10n = AppLocalizations.of(context);
     setState(() {
       _busy = true;
       _error = null;
@@ -50,7 +77,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     String? error;
     try {
-      await widget.session.signInWithBrowser(_parseUrl(_url.text)!);
+      await action();
     } on ApiException catch (e) {
       error = e.error == ApiError.unauthorized
           ? l10n.errorSignIn

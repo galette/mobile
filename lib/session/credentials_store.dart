@@ -4,6 +4,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../api/galette_api.dart';
 import '../api/member.dart';
+import '../api/oauth.dart';
 
 /// What Galette last sent about the member, and when.
 typedef StoredMember = ({Member member, DateTime date});
@@ -16,6 +17,11 @@ abstract interface class CredentialsStore {
   Future<StoredMember?> readMember();
   Future<void> writeMember(StoredMember stored);
   Future<void> clearMember();
+
+  /// The sign-in waiting for the browser, if any.
+  Future<AuthorizationAttempt?> readAttempt();
+  Future<void> writeAttempt(AuthorizationAttempt attempt);
+  Future<void> clearAttempt();
 
   /// Forget the tokens and the member, but not the address.
   Future<void> clear();
@@ -30,6 +36,7 @@ class SecureCredentialsStore implements CredentialsStore {
 
   static const _key = 'credentials';
   static const _memberKey = 'member';
+  static const _attemptKey = 'attempt';
   static const _storage = FlutterSecureStorage(
     iOptions: IOSOptions(
       accessibility: KeychainAccessibility.first_unlock_this_device,
@@ -100,6 +107,23 @@ class SecureCredentialsStore implements CredentialsStore {
 
   @override
   Future<void> clearMember() => _storage.delete(key: _memberKey);
+
+  @override
+  Future<AuthorizationAttempt?> readAttempt() async {
+    final value = await _storage.read(key: _attemptKey);
+    return value == null
+        ? null
+        : AuthorizationAttempt.fromJson(
+            jsonDecode(value) as Map<String, dynamic>,
+          );
+  }
+
+  @override
+  Future<void> writeAttempt(AuthorizationAttempt attempt) =>
+      _storage.write(key: _attemptKey, value: jsonEncode(attempt.toJson()));
+
+  @override
+  Future<void> clearAttempt() => _storage.delete(key: _attemptKey);
 
   @override
   Future<void> clear() async {
