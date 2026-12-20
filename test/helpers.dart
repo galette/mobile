@@ -135,9 +135,10 @@ class MemoryStore implements CredentialsStore {
 }
 
 class MemorySettingsStore implements SettingsStore {
-  MemorySettingsStore({this.theme, this.lock = false});
+  MemorySettingsStore({this.theme, this.lock = false, this.start});
 
   String? theme;
+  String? start;
   bool lock;
   bool failing = false;
 
@@ -148,6 +149,14 @@ class MemorySettingsStore implements SettingsStore {
   @override
   Future<void> writeTheme(String name) async =>
       failing ? throw Exception('storage') : theme = name;
+
+  @override
+  Future<String?> readStart() async =>
+      failing ? throw Exception('storage') : start;
+
+  @override
+  Future<void> writeStart(String name) async =>
+      failing ? throw Exception('storage') : start = name;
 
   @override
   Future<bool> readLock() async => failing ? throw Exception('storage') : lock;

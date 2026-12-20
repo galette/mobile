@@ -41,12 +41,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
   ApiError? _error;
   Future<void>? _loading;
 
+  /// Whether what to show first was decided.
+  bool _started = false;
+
   @override
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(onResume: _onResume);
     if (widget.session.memberIsFresh) {
-      unawaited(widget.session.checkMembersAccess());
+      unawaited(_checkMembersAccess());
     } else {
       _load();
     }
@@ -76,7 +79,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     try {
       await widget.session.refreshMember();
       // rights may have changed, but the card does not wait for it
-      unawaited(widget.session.checkMembersAccess());
+      unawaited(_checkMembersAccess());
     } on ApiException catch (e) {
       error = e.error;
     }
@@ -85,6 +88,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
     setState(() => _error = error);
   }
+
+  /// The first time, show the members if chosen. Without an answer, the card
+  /// stays: it may be needed offline.
+  Future<void> _checkMembersAccess() async {
+    await widget.session.checkMembersAccess();
+    if (_started || !mounted) {
+      return;
+    }
+    _started = true;
+    if (widget.settings.start == StartScreen.members &&
+        widget.session.seesMembers &&
+        widget.session.member != null) {
+      _openMembers();
+    }
+  }
+
+  void _openMembers() => _open(MembersScreen(session: widget.session));
 
   void _retry() {
     setState(() => _error = null);
@@ -129,7 +149,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             IconButton(
               icon: const Icon(Icons.people_outline),
               tooltip: l10n.members,
-              onPressed: () => _open(MembersScreen(session: widget.session)),
+              onPressed: _openMembers,
             ),
           IconButton(
             icon: const Icon(Icons.settings_outlined),

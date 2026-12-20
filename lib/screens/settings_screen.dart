@@ -85,6 +85,26 @@ class _SettingsScreenState extends State<SettingsScreen>
               ),
             ),
           ),
+          // only for those who may choose
+          ListenableBuilder(
+            listenable: Listenable.merge([widget.settings, widget.session]),
+            builder: (context, _) => !widget.session.seesMembers
+                ? const SizedBox.shrink()
+                : RadioGroup<StartScreen>(
+                    groupValue: widget.settings.start,
+                    onChanged: (start) => widget.settings.setStart(start!),
+                    child: Section(
+                      title: l10n.sectionStart,
+                      children: [
+                        for (final (start, label) in [
+                          (StartScreen.profile, l10n.myProfile),
+                          (StartScreen.members, l10n.members),
+                        ])
+                          RadioListTile(value: start, title: Text(label)),
+                      ],
+                    ),
+                  ),
+          ),
           ListenableBuilder(
             listenable: widget.settings,
             builder: (context, _) => Section(
