@@ -41,6 +41,11 @@ flutter analyze
 flutter test
 ```
 
+Each pull request is checked the same way, and provides an Android build to try
+(`galette-android-test`, in the artifacts of the workflow run). It is signed with
+a temporary key: uninstall the previous one first. The iOS workflow is started by
+hand, and provides an unsigned package that has not been tested.
+
 ## License
 
 Copyright (c) 2026 Johan Cwiklinski
