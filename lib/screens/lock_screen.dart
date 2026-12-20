@@ -48,6 +48,60 @@ class LockGate extends StatelessWidget {
   }
 }
 
+/// Keeps the system back from closing screens nobody sees, under the lock
+/// screen. The first one is left out: going back from it leaves the application.
+class LockedBack extends NavigatorObserver {
+  LockedBack(this._lock) {
+    _lock.addListener(_update);
+    _update();
+  }
+
+  final AppLock _lock;
+  final _entry = _LockedPopEntry();
+
+  void dispose() {
+    _lock.removeListener(_update);
+    _entry.canPopNotifier.dispose();
+  }
+
+  void _update() => _entry.canPopNotifier.value = !_lock.locked;
+
+  void _watch(Route<dynamic>? route) {
+    if (route is ModalRoute && !route.isFirst) {
+      route.registerPopEntry(_entry);
+    }
+  }
+
+  void _forget(Route<dynamic>? route) {
+    if (route is ModalRoute) {
+      route.unregisterPopEntry(_entry);
+    }
+  }
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      _watch(route);
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      _forget(route);
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      _forget(route);
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    _forget(oldRoute);
+    _watch(newRoute);
+  }
+}
+
+class _LockedPopEntry extends PopEntry<Object?> {
+  @override
+  final ValueNotifier<bool> canPopNotifier = ValueNotifier(true);
+}
+
 class LockScreen extends StatefulWidget {
   const LockScreen({super.key, required this.lock, required this.session});
 
@@ -117,7 +171,7 @@ class _LockScreenState extends State<LockScreen> {
     final theme = Theme.of(context);
     final message = switch (_outcome) {
       AuthOutcome.unavailable => l10n.unlockUnavailable,
-      AuthOutcome.failed => l10n.unlockFailed,
+      AuthOutcome.failed => l10n.authFailed,
       _ => null,
     };
     return Scaffold(

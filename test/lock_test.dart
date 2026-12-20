@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:galette/screens/settings_screen.dart';
 import 'package:galette/session/device_auth.dart';
 import 'package:galette/session/session.dart';
 import 'package:http/http.dart' as http;
@@ -139,8 +141,13 @@ void main() {
       ..open = Completer();
     await start(tester);
     await leave(tester);
-    await comeBack(tester, const Duration(seconds: 5));
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.hidden)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    // the answer comes first, then the application is resumed
     auth.open!.complete();
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
     expect(auth.asked, 1);
     expect(lockScreen, findsOneWidget);
@@ -185,7 +192,10 @@ void main() {
   testWidgets('only lets sign out of a device without a lock', (tester) async {
     auth.outcome = AuthOutcome.failed;
     await start(tester);
-    expect(find.text('Unlocking failed. Try again later.'), findsOneWidget);
+    expect(
+      find.text('Unable to confirm who you are. Try again later.'),
+      findsOneWidget,
+    );
     expect(find.text('Sign out'), findsNothing);
 
     auth.outcome = AuthOutcome.unavailable;
@@ -196,6 +206,109 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Connect to Galette'), findsOneWidget);
     expect(store.value, isNull);
+  });
+
+  for (final failing in [false, true]) {
+    testWidgets('hides the member while signing out'
+        '${failing ? ', even if it fails' : ''}', (tester) async {
+      auth.outcome = AuthOutcome.unavailable;
+      await start(tester);
+      store.clearing = Completer();
+      await scrollAndTap(tester, find.text('Sign out'));
+
+      Future<void> rebuild() async {
+        tester.binding
+          ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+          ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        await tester.pumpAndSettle();
+      }
+
+      await rebuild();
+      expect(member, findsNothing);
+      expect(lockScreen, findsOneWidget);
+
+      store.failing = failing;
+      store.clearing!.complete();
+      await rebuild();
+      expect(member, findsNothing);
+      expect(lockScreen, failing ? findsOneWidget : findsNothing);
+      expect(
+        find.text('Connect to Galette'),
+        failing ? findsNothing : findsOneWidget,
+      );
+    });
+  }
+
+  group('under the lock screen', () {
+    Future<void> lockSettings(WidgetTester tester) async {
+      await start(tester);
+      await openSettings(tester);
+      auth.outcome = AuthOutcome.cancelled;
+      await leave(tester);
+      await comeBack(tester, const Duration(minutes: 5));
+      expect(lockScreen, findsOneWidget);
+    }
+
+    Future<void> unlock(WidgetTester tester) async {
+      auth.outcome = AuthOutcome.success;
+      await tester.tap(find.text('Unlock'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the back button closes nothing', (tester) async {
+      await lockSettings(tester);
+      expect(await tester.binding.handlePopRoute(), true);
+      await tester.pumpAndSettle();
+      await unlock(tester);
+      expect(find.text('Appearance'), findsOneWidget, reason: 'as left');
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(member, findsOneWidget);
+    });
+
+    testWidgets('the back gesture closes nothing', (tester) async {
+      Future<void> send(String method, [Object? arguments]) =>
+          tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+            SystemChannels.backGesture.name,
+            SystemChannels.backGesture.codec.encodeMethodCall(
+              MethodCall(method, arguments),
+            ),
+            (_) {},
+          );
+      Future<void> swipe() async {
+        await send('startBackGesture', {
+          'touchOffset': [5.0, 300.0],
+          'progress': 0.0,
+          'swipeEdge': 0,
+        });
+        await tester.pump();
+        await send('commitBackGesture');
+        await tester.pumpAndSettle();
+      }
+
+      await lockSettings(tester);
+      await swipe();
+      await unlock(tester);
+      expect(find.text('Appearance'), findsOneWidget, reason: 'as left');
+
+      await swipe();
+      expect(member, findsOneWidget);
+    });
+
+    testWidgets('nothing takes the focus', (tester) async {
+      await lockSettings(tester);
+      for (var i = 0; i < 10; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        final focused = FocusManager.instance.primaryFocus?.context;
+        expect(
+          focused?.findAncestorWidgetOfExactType<SettingsScreen>(),
+          isNull,
+          reason: 'after ${i + 1} tabs',
+        );
+      }
+    });
   });
 
   testWidgets('locks when the choice is unreadable', (tester) async {
@@ -239,6 +352,7 @@ void main() {
       auth.outcome = AuthOutcome.success;
       await tapToggle(tester);
       expect(enabled(tester), true);
+      expect(auth.title, 'Lock the application');
       expect(settings.lock, true);
       expect(auth.hidden, true);
       expect(lockScreen, findsNothing);
@@ -249,6 +363,7 @@ void main() {
 
       auth.outcome = AuthOutcome.success;
       await tapToggle(tester);
+      expect(auth.title, 'Stop locking the application');
       expect(settings.lock, false);
       expect(auth.hidden, false);
     });

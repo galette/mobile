@@ -56,13 +56,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
     try {
       final outcome = await widget.lock.setEnabled(
         enabled,
-        title: l10n.lock,
+        title: enabled ? l10n.lock : l10n.lockDisable,
         reason: l10n.unlockReason,
         cancel: MaterialLocalizations.of(context).cancelButtonLabel,
       );
       message = switch (outcome) {
         AuthOutcome.unavailable => l10n.lockUnavailable,
-        AuthOutcome.failed => l10n.unlockFailed,
+        AuthOutcome.failed => l10n.authFailed,
         _ => null,
       };
     } on StorageException {

@@ -38,19 +38,23 @@ class AppLock extends ChangeNotifier {
 
   late final AppLifecycleListener _lifecycle;
   late bool _locked;
+
+  /// Only follows what the session announces: it forgets its access as soon as
+  /// signing out starts, when the member may still be on screen.
+  bool _signedIn = false;
   bool _hiddenInRecents = false;
   bool _active = true;
   DateTime? _hiddenAt;
 
   /// There is nothing to hide when signed out.
-  bool get locked => _locked && _session.api != null;
+  bool get locked => _locked && _signedIn;
 
   /// iOS takes a picture of the application when leaving it. Android has its
   /// own way, see [DeviceAuth.hideInRecents].
   bool get covered =>
       !_active &&
       _settings.lock &&
-      _session.api != null &&
+      _signedIn &&
       defaultTargetPlatform == TargetPlatform.iOS;
 
   @override
@@ -62,8 +66,9 @@ class AppLock extends ChangeNotifier {
   }
 
   void _onSession() {
+    _signedIn = _session.api != null;
     // whoever signs in from now on has just proved who they are
-    if (_session.restored && _session.api == null) {
+    if (_session.restored && !_signedIn) {
       _locked = false;
     }
     notifyListeners();
@@ -79,7 +84,7 @@ class AppLock extends ChangeNotifier {
   void _onShow() {
     final hiddenAt = _hiddenAt;
     _hiddenAt = null;
-    if (hiddenAt == null || !_settings.lock || _session.api == null) {
+    if (hiddenAt == null || !_settings.lock || !_signedIn) {
       return;
     }
     final away = _now().difference(hiddenAt);

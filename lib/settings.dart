@@ -27,8 +27,9 @@ class SecureSettingsStore implements SettingsStore {
   Future<void> writeTheme(String name) =>
       _storage.write(key: _themeKey, value: name);
 
+  // not read: the plugin erases an entry it cannot decrypt, and the lock with it
   @override
-  Future<bool> readLock() async => await _storage.read(key: _lockKey) != null;
+  Future<bool> readLock() => _storage.containsKey(key: _lockKey);
 
   @override
   Future<void> writeLock(bool enabled) => enabled
