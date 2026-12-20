@@ -2,8 +2,10 @@
 
 Mobile application for [Galette](https://galette.eu), built with [Flutter](https://flutter.dev).
 
-It is meant to rely on the Galette REST API (`/api/v1`), which is still under
-development and behind the `api` feature flag.
+> [!WARNING]
+> The application cannot be used yet: it relies on the Galette REST API
+> (`/api/v1`, `api` feature flag), which is still under development and not part
+> of any Galette release.
 
 Members sign in on their own Galette, in the browser (OAuth 2, `api-oauth2`
 feature flag). They stay signed in as long as the application is used at least
@@ -46,6 +48,11 @@ Each pull request is checked the same way, and provides an Android build to try
 (`galette-android-test`, in the artifacts of the workflow run). It is signed with
 a temporary key: uninstall the previous one first. The iOS workflow is started by
 hand, and provides an unsigned package that has not been tested.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md), and [SECURITY.md](SECURITY.md) to report
+a vulnerability.
 
 ## License
 
