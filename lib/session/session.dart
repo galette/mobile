@@ -277,13 +277,22 @@ class Session extends ChangeNotifier {
 
   /// Members the one signed in is in charge of. They are not stored on the
   /// device.
-  Future<MembersPage> getMembers({String search = '', int page = 1}) async {
+  Future<MembersPage> getMembers({String search = '', int page = 1}) =>
+      _getOthers((api) => api.getMembers(search: search, page: page));
+
+  /// Children of the member signed in. They are not stored on the device.
+  Future<MembersPage> getChildren({int page = 1}) =>
+      _getOthers((api) => api.getChildren(page: page));
+
+  Future<MembersPage> _getOthers(
+    Future<MembersPage> Function(GaletteApi api) get,
+  ) async {
     final api = _api;
     if (api == null) {
       return (members: const <Member>[], total: 0);
     }
     try {
-      return await api.getMembers(search: search, page: page);
+      return await get(api);
     } on ApiException catch (e) {
       if (e.error == ApiError.unauthorized) {
         await _withdrawMember(api);

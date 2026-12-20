@@ -2,13 +2,15 @@ import 'package:flutter/foundation.dart';
 
 import '../api/galette_api.dart';
 import '../api/member.dart';
-import '../session/session.dart';
+
+/// Asks for a [page] of the members matching [search].
+typedef MembersFetch = Future<MembersPage> Function(String search, int page);
 
 /// The members found so far, shared by the list and the cards opened from it.
 class MemberList extends ChangeNotifier {
-  MemberList(this._session);
+  MemberList(this._fetch);
 
-  final Session _session;
+  final MembersFetch _fetch;
 
   /// By identifier, as members may move from one page to the next meanwhile.
   /// Null until received.
@@ -74,7 +76,7 @@ class MemberList extends ChangeNotifier {
     MembersPage? answer;
     ApiError? error;
     try {
-      answer = await _session.getMembers(search: searched, page: page);
+      answer = await _fetch(searched, page);
     } on ApiException catch (e) {
       error = e.error;
     }

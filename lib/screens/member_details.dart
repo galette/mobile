@@ -194,3 +194,40 @@ class _Badge extends StatelessWidget {
     );
   }
 }
+
+/// A member in a list: name, status and dues.
+class MemberTile extends StatelessWidget {
+  const MemberTile({super.key, required this.member, required this.onTap});
+
+  final Member member;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = Theme.of(context).colorScheme;
+    final due = member.dueStatus(DateTime.now());
+    final status = member.status;
+    return ListTile(
+      title: Text(
+        member.sortedName ?? '${l10n.member} ${member.id}',
+        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+      ),
+      subtitle: Text.rich(
+        TextSpan(
+          children: [
+            if (status != null) TextSpan(text: status),
+            if (status != null && due != null) const TextSpan(text: ' · '),
+            if (due != null)
+              TextSpan(
+                text: dueLabel(l10n, due),
+                style: due.isLate ? TextStyle(color: colors.error) : null,
+              ),
+          ],
+        ),
+      ),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: onTap,
+    );
+  }
+}

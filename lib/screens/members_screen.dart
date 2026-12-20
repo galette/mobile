@@ -29,7 +29,9 @@ class _MembersScreenState extends State<MembersScreen> with CloseOnceSignedOut {
   /// How far from the end of the list the next members are asked for.
   static const _ahead = 600.0;
 
-  late final _list = MemberList(session);
+  late final _list = MemberList(
+    (search, page) => session.getMembers(search: search, page: page),
+  );
   final _search = TextEditingController();
   final _scroll = ScrollController();
 
@@ -256,34 +258,8 @@ class _MemberTile extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colors = Theme.of(context).colorScheme;
-    final due = member.dueStatus(DateTime.now());
-    final status = member.status;
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: ListTile(
-        title: Text(
-          member.sortedName ?? '${l10n.member} ${member.id}',
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
-        ),
-        subtitle: Text.rich(
-          TextSpan(
-            children: [
-              if (status != null) TextSpan(text: status),
-              if (status != null && due != null) const TextSpan(text: ' · '),
-              if (due != null)
-                TextSpan(
-                  text: dueLabel(l10n, due),
-                  style: due.isLate ? TextStyle(color: colors.error) : null,
-                ),
-            ],
-          ),
-        ),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: onTap,
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Card(
+    clipBehavior: Clip.antiAlias,
+    child: MemberTile(member: member, onTap: onTap),
+  );
 }
