@@ -46,8 +46,40 @@ flutter test
 
 Each pull request is checked the same way, and provides an Android build to try
 (`galette-android-test`, in the artifacts of the workflow run). It is signed with
-a temporary key: uninstall the previous one first. The iOS workflow is started by
+a temporary key: uninstall the previous one first (see [Android signing](#android-signing)). The iOS workflow is started by
 hand, and provides an unsigned package that has not been tested.
+
+## Android signing
+
+Android only updates an application with a build signed with the same key. Builds
+of `main`, of `v*` tags and those started by hand are signed with the key of the
+project, when the secrets below exist. Pull requests never have access to it, and
+any build without a key is signed with the debug one.
+
+The key is generated once; `keytool` asks for its password:
+
+```
+keytool -genkeypair -keystore galette.keystore -storetype PKCS12 -alias galette \
+  -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Galette"
+```
+
+Keep the file and its password safe, outside the repository, with a backup: if
+either is lost, users have to uninstall the application to get the next version.
+
+The workflow needs two repository secrets; the second command asks for the password:
+
+```
+base64 < galette.keystore | gh secret set ANDROID_KEYSTORE_BASE64 -R galette/mobile
+gh secret set ANDROID_KEYSTORE_PASSWORD -R galette/mobile
+```
+
+To sign on your computer, create `android/key.properties`, which is not versioned
+(a `\` in the password is written `\\`):
+
+```
+storeFile=/path/to/galette.keystore
+storePassword=<password>
+```
 
 ## Contributing
 

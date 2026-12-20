@@ -1,7 +1,43 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+// The key releases are signed with: environment variables, or else android/key.properties.
+// Neither is versioned: without them, the debug key is used.
+val signingSettings: Map<String, String> = run {
+    val names = mapOf(
+        "storeFile" to "GALETTE_KEYSTORE",
+        "storePassword" to "GALETTE_KEYSTORE_PASSWORD",
+        "keyAlias" to "GALETTE_KEY_ALIAS",
+    )
+    // an absent secret is an empty variable in GitHub Actions
+    val variables = names.mapValues { System.getenv(it.value).orEmpty() }.filterValues { it.isNotBlank() }
+    val file = rootProject.file("key.properties")
+    val fromFile = variables.isEmpty() && file.exists()
+    val settings = if (fromFile) {
+        val properties = Properties().apply { file.reader().use { load(it) } }
+        names.keys.associateWith { properties.getProperty(it).orEmpty() }.filterValues { it.isNotBlank() }
+    } else {
+        variables
+    }
+
+    if (settings.isNotEmpty() || fromFile) {
+        val missing = listOf("storeFile", "storePassword").filter { it !in settings }
+        if (missing.isNotEmpty()) {
+            val labels = missing.map { if (fromFile) it else names.getValue(it) }
+            val source = if (fromFile) "android/key.properties" else "the environment"
+            throw GradleException("Incomplete signing settings: ${labels.joinToString()} missing from $source.")
+        }
+        val store = rootProject.file(settings.getValue("storeFile"))
+        if (!store.isFile) {
+            throw GradleException("The signing keystore does not exist: $store")
+        }
+    }
+    settings
 }
 
 android {
@@ -29,11 +65,21 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (signingSettings.isNotEmpty()) {
+            create("release") {
+                storeFile = rootProject.file(signingSettings.getValue("storeFile"))
+                storePassword = signingSettings.getValue("storePassword")
+                keyAlias = signingSettings["keyAlias"] ?: "galette"
+                // a PKCS12 keystore has a single password
+                keyPassword = storePassword
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 }

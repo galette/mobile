@@ -44,6 +44,13 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
+# The signing key and its settings must never be published
+key.properties
+*.jks
+*.keystore
+*.p12
+*.pfx
+
 # Widget Preview related
 .widget_preview/
 
