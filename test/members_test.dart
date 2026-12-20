@@ -154,7 +154,8 @@ void main() {
 
     await tester.tap(find.text('Name2 Ann'));
     await tester.pumpAndSettle();
-    expect(find.text('Member 2 of 2'), findsOneWidget);
+    expect(find.bySemanticsLabel('Member 2 of 2'), findsOneWidget);
+    expect(find.text('2 / 2'), findsOneWidget);
     expect(find.text('Ann Name2'), findsOneWidget);
     expect(find.text('ann2@example.org'), findsOneWidget);
     expect(find.text('My contributions'), findsNothing);
@@ -171,7 +172,7 @@ void main() {
     });
     await tester.tap(find.text('Name1 Ann'));
     await tester.pumpAndSettle();
-    expect(find.text('Member 1 of 52'), findsOneWidget);
+    expect(find.bySemanticsLabel('Member 1 of 52'), findsOneWidget);
     expect(find.byTooltip('Previous member'), findsOneWidget);
     expect(
       tester
@@ -187,7 +188,7 @@ void main() {
 
     await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
     await tester.pumpAndSettle();
-    expect(find.text('Member 2 of 52'), findsOneWidget);
+    expect(find.bySemanticsLabel('Member 2 of 52'), findsOneWidget);
     expect(find.text('Ann Name2'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Previous member'));
@@ -200,7 +201,7 @@ void main() {
       await tester.tap(find.byTooltip('Next member'));
       await tester.pumpAndSettle();
     }
-    expect(find.text('Member 49 of 52'), findsOneWidget);
+    expect(find.bySemanticsLabel('Member 49 of 52'), findsOneWidget);
     expect(asked, ['1', '2']);
     for (var i = 0; i < 3; i++) {
       await tester.tap(find.byTooltip('Next member'));
@@ -227,7 +228,7 @@ void main() {
     await tester.tap(find.byTooltip('Next member'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Unable to reach'), findsOneWidget);
-    expect(find.text('Member'), findsOneWidget);
+    expect(find.textContaining(' / '), findsNothing);
   });
 
   testWidgets('searches once typing stops', (tester) async {
