@@ -46,17 +46,22 @@ flutter test
 
 Each pull request is checked the same way, and provides an Android build to try
 (`galette-android-test`, in the artifacts of the workflow run). It is signed with
-a temporary key: uninstall the previous one first (see [Android signing](#android-signing)). The iOS workflow is started by
-hand, and provides an unsigned package that has not been tested.
+a temporary key: uninstall the previous one first (see
+[Android signing](#android-signing)). The iOS workflow is started by hand, and
+provides an unsigned package that has not been tested.
 
 ## Android signing
 
 Android only updates an application with a build signed with the same key. Builds
-of `main`, of `v*` tags and those started by hand are signed with the key of the
-project, when the secrets below exist. Pull requests never have access to it, and
-any build without a key is signed with the debug one.
+of `main` and of `v*` tags (`galette-android`, in the artifacts of the workflow
+run) are signed with the key of the project, when the secrets below exist. Without
+them, `main` is signed with a temporary key, and a tag fails. Pull requests, and
+builds started by hand on another branch, never have access to the key. On your
+computer, a build without a key is signed with the debug one.
 
-The key is generated once; `keytool` asks for its password:
+The key is generated once; `keytool` asks for its password. Only use ASCII
+characters in it: with an accent, the key is created but Gradle answers `keystore
+password was incorrect`.
 
 ```
 keytool -genkeypair -keystore galette.keystore -storetype PKCS12 -alias galette \
@@ -66,11 +71,12 @@ keytool -genkeypair -keystore galette.keystore -storetype PKCS12 -alias galette 
 Keep the file and its password safe, outside the repository, with a backup: if
 either is lost, users have to uninstall the application to get the next version.
 
-The workflow needs two repository secrets; the second command asks for the password:
+The workflow needs two secrets in the `release` environment, which only `main` and
+`v*` tags can use; the second command asks for the password:
 
 ```
-base64 < galette.keystore | gh secret set ANDROID_KEYSTORE_BASE64 -R galette/mobile
-gh secret set ANDROID_KEYSTORE_PASSWORD -R galette/mobile
+base64 < galette.keystore | gh secret set ANDROID_KEYSTORE_BASE64 --env release -R galette/mobile
+gh secret set ANDROID_KEYSTORE_PASSWORD --env release -R galette/mobile
 ```
 
 To sign on your computer, create `android/key.properties`, which is not versioned
