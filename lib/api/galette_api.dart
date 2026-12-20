@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
+import 'contribution.dart';
 import 'member.dart';
 import 'oauth.dart';
 
@@ -182,6 +183,33 @@ class GaletteApi {
       throw const ApiException(ApiError.unavailable);
     } on FormatException {
       throw const ApiException(ApiError.unavailable);
+    }
+  }
+
+  /// The contributions of a single member, most recent first.
+  ///
+  /// Without [memberId], Galette also sends those of the children and of the
+  /// members the token owner manages.
+  Future<List<Contribution>> getContributions(int memberId) async {
+    final contributions = <Contribution>[];
+    for (var page = 1; ; page++) {
+      final json = await _get(
+        '/contributions?member=$memberId&per_page=100&page=$page',
+      );
+      try {
+        final data = json['data'] as List<dynamic>;
+        contributions.addAll(
+          data.map((e) => Contribution.fromJson(e as Map<String, dynamic>)),
+        );
+        final total = (json['meta'] as Map<String, dynamic>)['total'] as int;
+        if (data.isEmpty || contributions.length >= total) {
+          return contributions;
+        }
+      } on TypeError {
+        throw const ApiException(ApiError.unavailable);
+      } on FormatException {
+        throw const ApiException(ApiError.unavailable);
+      }
     }
   }
 

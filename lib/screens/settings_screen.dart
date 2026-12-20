@@ -26,28 +26,13 @@ class SettingsScreen extends StatefulWidget {
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends State<SettingsScreen> {
+class _SettingsScreenState extends State<SettingsScreen>
+    with CloseOnceSignedOut {
   // kept: still on screen while it closes, once signed out
   late final _address = widget.session.api?.credentials.baseUrl.toString();
 
   @override
-  void initState() {
-    super.initState();
-    widget.session.addListener(_closeOnceSignedOut);
-  }
-
-  @override
-  void dispose() {
-    widget.session.removeListener(_closeOnceSignedOut);
-    super.dispose();
-  }
-
-  /// The login screen is below this one.
-  void _closeOnceSignedOut() {
-    if (widget.session.api == null) {
-      Navigator.of(context).popUntil((route) => route.isFirst);
-    }
-  }
+  Session get session => widget.session;
 
   Future<void> _setLock(bool enabled) async {
     final l10n = AppLocalizations.of(context);
