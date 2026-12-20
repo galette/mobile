@@ -32,6 +32,8 @@ class Session extends ChangeNotifier {
   bool _restored = false;
   GaletteApi? _api;
   Member? _member;
+  DateTime? _memberDate;
+  bool _memberIsFresh = false;
   Uri? _lastAddress;
 
   /// False until stored credentials have been looked for.
@@ -40,8 +42,15 @@ class Session extends ChangeNotifier {
   /// Null when signed out.
   GaletteApi? get api => _api;
 
-  /// Member got while signing in, null after a restoration.
+  /// The member signed in, as last sent by Galette: maybe during a previous
+  /// launch. Null when never received.
   Member? get member => _member;
+
+  /// When [member] was received.
+  DateTime? get memberDate => _memberDate;
+
+  /// Whether [member] was received since the application was started.
+  bool get memberIsFresh => _memberIsFresh;
 
   /// Last instance used, kept once signed out.
   Uri? get lastAddress => _lastAddress;
@@ -56,6 +65,15 @@ class Session extends ChangeNotifier {
     } catch (_) {
       // unreadable credentials (lost key, corrupted entry): sign in again
       _api = null;
+    }
+    if (_api != null) {
+      try {
+        final stored = await _store.readMember();
+        _member = stored?.member;
+        _memberDate = stored?.date;
+      } catch (_) {
+        // unreadable: Galette will send it again
+      }
     }
     _restored = true;
     notifyListeners();
@@ -102,20 +120,71 @@ class Session extends ChangeNotifier {
       throw const StorageException();
     }
     _api = api;
-    _member = member;
     _lastAddress = credentials.baseUrl;
+    await _keepMember(member);
     notifyListeners();
   }
 
+  /// Ask Galette for the member again.
+  Future<void> refreshMember() async {
+    final api = _api;
+    if (api == null) {
+      return;
+    }
+    final Member member;
+    try {
+      member = await api.getMe();
+    } on ApiException catch (e) {
+      // access withdrawn: the card must not be shown any longer
+      if (identical(api, _api) &&
+          (e.error == ApiError.unauthorized || e.error == ApiError.forbidden)) {
+        _forgetMember();
+        try {
+          await _store.clearMember();
+        } catch (_) {
+          // refused again at next launch
+        }
+        notifyListeners();
+      }
+      rethrow;
+    }
+    // signed out meanwhile: nothing must be stored again
+    if (identical(api, _api)) {
+      await _keepMember(member);
+      notifyListeners();
+    }
+  }
+
+  Future<void> _keepMember(Member member) async {
+    final date = DateTime.now();
+    _member = member;
+    _memberDate = date;
+    _memberIsFresh = true;
+    try {
+      await _store.writeMember((member: member, date: date));
+    } catch (_) {
+      // only missing at next launch, if offline
+    }
+  }
+
+  void _forgetMember() {
+    _member = null;
+    _memberDate = null;
+    _memberIsFresh = false;
+  }
+
   Future<void> signOut() async {
-    final credentials = _api?.credentials;
+    final api = _api;
+    final credentials = api?.credentials;
+    // first: an answer received from now on must not be stored
+    _api = null;
     try {
       await _store.clear();
     } catch (_) {
+      _api = api;
       throw const StorageException();
     }
-    _api = null;
-    _member = null;
+    _forgetMember();
     notifyListeners();
 
     if (credentials != null) {

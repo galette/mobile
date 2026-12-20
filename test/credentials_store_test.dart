@@ -1,5 +1,6 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:galette/api/member.dart';
 import 'package:galette/session/credentials_store.dart';
 
 import 'helpers.dart';
@@ -32,6 +33,23 @@ void main() {
     });
     expect(await store.read(), isNull);
     expect((await store.readAddress()).toString(), 'https://example.org');
+  });
+
+  test('keeps the member until cleared', () async {
+    FlutterSecureStorage.setMockInitialValues({});
+    expect(await store.readMember(), isNull);
+
+    final date = DateTime.utc(2026, 12, 20, 9, 30);
+    await store.writeMember((
+      member: Member.fromJson({'id': 1, 'surname': 'Zoé'}),
+      date: date,
+    ));
+    final kept = await store.readMember();
+    expect(kept!.member.displayName, 'Zoé');
+    expect(kept.date, date);
+
+    await store.clear();
+    expect(await store.readMember(), isNull);
   });
 
   test('clears an unreadable entry', () async {

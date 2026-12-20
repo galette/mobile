@@ -20,6 +20,8 @@
   "errorThrottled": "Trop de tentatives. Réessayez plus tard.",
   "errorServer": "Galette a rencontré une erreur. Réessayez plus tard.",
   "errorStorage": "Impossible d'accéder au stockage sécurisé de cet appareil.",
+  "receivedOn": "Informations reçues le {date} à {time}",
+  "offline": "Galette injoignable : données locales affichées.",
   "myProfile": "Ma fiche",
   "member": "Membre",
   "inactiveAccount": "Compte inactif",

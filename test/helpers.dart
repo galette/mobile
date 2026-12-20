@@ -38,10 +38,11 @@ Future<String> agree(Uri url) async =>
         .toString();
 
 class MemoryStore implements CredentialsStore {
-  MemoryStore([this.value]) : address = value?.baseUrl;
+  MemoryStore([this.value, this.member]) : address = value?.baseUrl;
 
   Credentials? value;
   Uri? address;
+  StoredMember? member;
   bool failing = false;
 
   void _check() {
@@ -67,6 +68,25 @@ class MemoryStore implements CredentialsStore {
   Future<void> clear() async {
     _check();
     value = null;
+    member = null;
+  }
+
+  @override
+  Future<StoredMember?> readMember() async {
+    _check();
+    return member;
+  }
+
+  @override
+  Future<void> writeMember(StoredMember stored) async {
+    _check();
+    member = stored;
+  }
+
+  @override
+  Future<void> clearMember() async {
+    _check();
+    member = null;
   }
 
   @override

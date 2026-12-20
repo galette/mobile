@@ -27,10 +27,9 @@ class GaletteApp extends StatelessWidget {
               body: Center(child: CircularProgressIndicator()),
             );
           }
-          final api = session.api;
-          return api == null
+          return session.api == null
               ? LoginScreen(session: session)
-              : ProfileScreen(session: session, api: api);
+              : ProfileScreen(session: session);
         },
       ),
     );

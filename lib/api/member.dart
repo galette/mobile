@@ -17,6 +17,8 @@ class Member {
 
   final Map<String, dynamic> _json;
 
+  Map<String, dynamic> toJson() => _json;
+
   int get id => _json['id'] as int;
   String? get number => _string('number');
   String? get status => _label('status');
