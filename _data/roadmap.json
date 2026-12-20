@@ -5,7 +5,7 @@
       "title": "First version",
       "version": "1.0",
       "status": "progress",
-      "progress": 83,
+      "progress": 100,
       "summary": "Let members find their Galette membership on their phone or tablet, with an application for Android, and iOS if possible.",
       "steps": [
         {
@@ -30,7 +30,7 @@
         },
         {
           "text": "Try it with a real Galette, on phones and tablets",
-          "done": false
+          "done": true
         }
       ]
     },
