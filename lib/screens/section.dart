@@ -44,15 +44,55 @@ class Section extends StatelessWidget {
   }
 }
 
-/// A value and what it is.
+/// A value and what it is; with [onTap], the whole row is a button, marked
+/// with [icon] and described to screen readers by [tapHint].
 class SectionValue extends StatelessWidget {
-  const SectionValue({super.key, required this.label, required this.value});
+  const SectionValue({
+    super.key,
+    required this.label,
+    required this.value,
+    this.onTap,
+    this.icon,
+    this.tapHint,
+  });
 
   final String label;
   final String value;
+  final VoidCallback? onTap;
+  final IconData? icon;
+  final String? tapHint;
 
   @override
   Widget build(BuildContext context) {
+    final text = _text(context);
+    if (onTap == null) {
+      return text;
+    }
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        onTapHint: tapHint,
+        child: InkWell(
+          onTap: onTap,
+          child: Row(
+            children: [
+              Expanded(child: text),
+              if (icon != null)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 16),
+                  child: Icon(
+                    icon,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _text(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
       child: MergeSemantics(

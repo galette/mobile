@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import '../theme.dart';
 import 'format.dart';
 import 'galette_card.dart';
+import 'links.dart';
 import 'section.dart';
 
 String dueLabel(AppLocalizations l10n, DueStatus due) => switch (due) {
@@ -24,36 +25,45 @@ List<Widget> memberSections(
   final l10n = AppLocalizations.of(context);
   String? date(DateTime? value) =>
       value == null ? null : formatDate(context, value);
-  List<Widget> section(
-    String title,
-    List<(String, String?)> rows, [
-    Widget? link,
-  ]) {
-    final values = [
-      for (final (label, value) in rows)
-        if (value != null) SectionValue(label: label, value: value),
-      ?link,
-    ];
+  // a phone number is a button that dials it
+  Widget? phone(String label, String? number) {
+    if (number == null) {
+      return null;
+    }
+    final link = phoneLink(number);
+    return SectionValue(
+      label: label,
+      value: number,
+      icon: Icons.call_outlined,
+      tapHint: l10n.call,
+      onTap: link == null ? null : () => dial(context, link),
+    );
+  }
+
+  Widget? value(String label, String? value) =>
+      value == null ? null : SectionValue(label: label, value: value);
+  List<Widget> section(String title, List<Widget?> rows, [Widget? link]) {
+    final values = [...rows.nonNulls, ?link];
     return [if (values.isNotEmpty) Section(title: title, children: values)];
   }
 
   return [
     ...section(l10n.sectionMembership, [
-      (l10n.number, member.number),
-      (l10n.creationDate, date(member.creationDate)),
+      value(l10n.number, member.number),
+      value(l10n.creationDate, date(member.creationDate)),
     ], membershipLink),
     ...section(l10n.sectionContact, [
-      (l10n.email, member.email),
-      (l10n.phone, member.phone),
-      (l10n.mobilePhone, member.mobilePhone),
-      (l10n.address, member.fullAddress),
+      value(l10n.email, member.email),
+      phone(l10n.phone, member.phone),
+      phone(l10n.mobilePhone, member.mobilePhone),
+      value(l10n.address, member.fullAddress),
     ]),
     ...section(l10n.sectionIdentity, [
-      (l10n.companyName, member.companyName),
-      (l10n.nickname, member.nickname),
-      (l10n.login, member.login),
-      (l10n.birthdate, date(member.birthdate)),
-      (l10n.job, member.job),
+      value(l10n.companyName, member.companyName),
+      value(l10n.nickname, member.nickname),
+      value(l10n.login, member.login),
+      value(l10n.birthdate, date(member.birthdate)),
+      value(l10n.job, member.job),
     ]),
   ];
 }
