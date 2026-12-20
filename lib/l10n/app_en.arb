@@ -41,12 +41,13 @@
       "minutes": {"type": "int"}
     }
   },
+  "lockDisable": "Stop locking the application",
   "lockUnavailable": "Set up a screen lock on this device first.",
   "lockedTitle": "Galette is locked",
   "unlock": "Unlock",
   "unlockTitle": "Unlock Galette",
   "unlockReason": "Confirm who you are.",
-  "unlockFailed": "Unlocking failed. Try again later.",
+  "authFailed": "Unable to confirm who you are. Try again later.",
   "unlockUnavailable": "This device has no screen lock any more. Set one up, or sign out.",
   "sectionAccount": "Account",
   "sectionAbout": "About",

@@ -56,6 +56,9 @@ class MemoryStore implements CredentialsStore {
   bool failing = false;
   bool memberFailing = false;
 
+  /// When set, erasing lasts until completed.
+  Completer<void>? clearing;
+
   void _check() {
     if (failing) {
       throw Exception('storage');
@@ -77,6 +80,9 @@ class MemoryStore implements CredentialsStore {
 
   @override
   Future<void> clear() async {
+    if (clearing case final clearing?) {
+      await clearing.future;
+    }
     _check();
     value = null;
     member = null;
@@ -154,6 +160,7 @@ class MemorySettingsStore implements SettingsStore {
 class FakeDeviceAuth implements DeviceAuth {
   AuthOutcome outcome = AuthOutcome.success;
   int asked = 0;
+  String? title;
   bool hidden = false;
 
   /// When set, the question stays open until completed.
@@ -166,6 +173,7 @@ class FakeDeviceAuth implements DeviceAuth {
     required String cancel,
   }) async {
     asked++;
+    this.title = title;
     await open?.future;
     return outcome;
   }

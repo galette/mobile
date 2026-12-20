@@ -9,7 +9,7 @@ import 'session/session.dart';
 import 'settings.dart';
 import 'theme.dart';
 
-class GaletteApp extends StatelessWidget {
+class GaletteApp extends StatefulWidget {
   const GaletteApp({
     super.key,
     required this.session,
@@ -22,7 +22,21 @@ class GaletteApp extends StatelessWidget {
   final AppLock lock;
 
   @override
+  State<GaletteApp> createState() => _GaletteAppState();
+}
+
+class _GaletteAppState extends State<GaletteApp> {
+  late final _lockedBack = LockedBack(widget.lock);
+
+  @override
+  void dispose() {
+    _lockedBack.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final GaletteApp(:session, :settings, :lock) = widget;
     return ListenableBuilder(
       listenable: settings,
       builder: (context, _) => MaterialApp(
@@ -32,6 +46,7 @@ class GaletteApp extends StatelessWidget {
         theme: galetteTheme(Brightness.light),
         darkTheme: galetteTheme(Brightness.dark),
         themeMode: settings.themeMode,
+        navigatorObservers: [_lockedBack],
         builder: (context, child) =>
             LockGate(lock: lock, session: session, child: child!),
         home: ListenableBuilder(
