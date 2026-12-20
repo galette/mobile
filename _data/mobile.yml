@@ -10,7 +10,7 @@ icons:
   "English and French": language
   "Try it with a real Galette, on phones and tablets": phone
   "Check memberships with a QR code": qr
-  "Read more from Galette": bell
+  "Contributions, reminders and directory": bell
   "Update data": pencil
 en:
   status: In preparation
@@ -70,7 +70,7 @@ fr:
         "provide releases that Obtainium can follow (optional)": Proposer des versions qu’Obtainium peut suivre (facultatif)
         "Publish on F-Droid (optional)": Publier sur F-Droid (facultatif)
         "Package for iOS, if it can be built for free": Paquet pour iOS, si on peut le produire gratuitement
-    "Read more from Galette":
+    "Contributions, reminders and directory":
       title: Cotisations, rappels et annuaire
       summary: Retrouver ses cotisations, recevoir un rappel avant la fin de son adhésion, déverrouiller l’application avec son empreinte et, pour les responsables, garder l’annuaire des adhérents sous la main.
       steps:

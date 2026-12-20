@@ -70,10 +70,10 @@
       ]
     },
     {
-      "title": "Read more from Galette",
+      "title": "Contributions, reminders and directory",
       "status": "idea",
       "progress": 0,
-      "summary": "Show more than the membership card in the mobile application. These are ideas, nothing is decided yet.",
+      "summary": "Find your own contributions, get a reminder before your membership expires, unlock the application with a fingerprint and, for those in charge, keep the members directory at hand.",
       "steps": [
         {
           "text": "Own contributions",
