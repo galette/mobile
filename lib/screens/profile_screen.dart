@@ -13,7 +13,10 @@ import 'contributions_screen.dart';
 import 'error_card.dart';
 import 'format.dart';
 import 'member_details.dart';
+import 'member_list.dart';
+import 'member_screen.dart';
 import 'members_screen.dart';
+import 'section.dart';
 import 'settings_screen.dart';
 import 'sign_out.dart';
 
@@ -44,12 +47,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
   /// Whether what to show first was decided.
   bool _started = false;
 
+  /// Shown once received: instances older than the API for them, and failures,
+  /// only leave the family out.
+  late final _children = MemberList(
+    (_, page) => widget.session.getChildren(page: page),
+  );
+
   @override
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(onResume: _onResume);
     if (widget.session.memberIsFresh) {
       unawaited(_checkMembersAccess());
+      unawaited(_children.search(''));
     } else {
       _load();
     }
@@ -58,6 +68,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void dispose() {
     _lifecycle.dispose();
+    _children.dispose();
     super.dispose();
   }
 
@@ -87,6 +98,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       return;
     }
     setState(() => _error = error);
+    if (error == null) {
+      unawaited(_children.search(''));
+    }
   }
 
   /// The first time, show the members if chosen. Without an answer, the card
@@ -122,6 +136,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _retry();
     }
   }
+
+  void _openChild(int index) => _open(
+    MemberScreen(session: widget.session, list: _children, index: index),
+  );
 
   Future<void> _signOut() => signOut(context, widget.session);
 
@@ -177,6 +195,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       onSignInAgain: _signOut,
                     ),
                   ],
+                  if (member != null) _family(l10n),
                   if (member != null)
                     ...memberSections(
                       context,
@@ -192,6 +211,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
     );
   }
+
+  /// The children of the member, if any.
+  Widget _family(AppLocalizations l10n) => ListenableBuilder(
+    listenable: _children,
+    builder: (context, _) {
+      final children = _children.members ?? const [];
+      if (children.isEmpty) {
+        return const SizedBox.shrink();
+      }
+      return Section(
+        title: l10n.myFamily,
+        children: [
+          for (final (i, child) in children.indexed)
+            MemberTile(member: child, onTap: () => _openChild(i)),
+        ],
+      );
+    },
+  );
 
   /// The card, and how old what it says is.
   List<Widget> _card(BuildContext context, Member member) {

@@ -232,7 +232,16 @@ class GaletteApi {
         'page': '$page',
       },
     ).query;
-    final json = await _get('/members?$query');
+    return _readMembers(await _get('/members?$query'));
+  }
+
+  /// The children of the token owner, sorted by last name.
+  ///
+  /// Instances older than this endpoint answer [ApiError.unavailable].
+  Future<MembersPage> getChildren({int page = 1, int perPage = 50}) async =>
+      _readMembers(await _get('/me/children?per_page=$perPage&page=$page'));
+
+  MembersPage _readMembers(Map<String, dynamic> json) {
     try {
       return (
         members: [
