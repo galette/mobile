@@ -85,5 +85,8 @@
   "membersSearch": "Rechercher par nom",
   "membersSearchClear": "Effacer la recherche",
   "membersNone": "Aucun membre trouvé.",
-  "membersCount": "{count, plural, =0{0 membre} =1{1 membre} other{{count} membres}}"
+  "membersCount": "{count, plural, =0{0 membre} =1{1 membre} other{{count} membres}}",
+  "memberPosition": "Membre {position} sur {count}",
+  "previousMember": "Membre précédent",
+  "nextMember": "Membre suivant"
 }

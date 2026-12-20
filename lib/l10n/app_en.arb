@@ -107,5 +107,14 @@
     "placeholders": {
       "count": {"type": "int"}
     }
-  }
+  },
+  "memberPosition": "Member {position} of {count}",
+  "@memberPosition": {
+    "placeholders": {
+      "position": {"type": "int"},
+      "count": {"type": "int"}
+    }
+  },
+  "previousMember": "Previous member",
+  "nextMember": "Next member"
 }

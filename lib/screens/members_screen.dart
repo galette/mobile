@@ -3,12 +3,12 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../api/galette_api.dart';
 import '../api/member.dart';
 import '../l10n/app_localizations.dart';
 import '../session/session.dart';
 import 'error_card.dart';
 import 'member_details.dart';
+import 'member_list.dart';
 import 'member_screen.dart';
 import 'sign_out.dart';
 
@@ -29,27 +29,13 @@ class _MembersScreenState extends State<MembersScreen> with CloseOnceSignedOut {
   /// How far from the end of the list the next members are asked for.
   static const _ahead = 600.0;
 
+  late final _list = MemberList(session);
   final _search = TextEditingController();
   final _scroll = ScrollController();
+
+  /// Rows on screen, to bring back the last member seen on a card.
+  final _rows = <int, GlobalKey>{};
   Timer? _timer;
-
-  /// Null until received; by identifier, as members may move from one page to
-  /// the next meanwhile.
-  Map<int, Member>? _members;
-  int _total = 0;
-  int _page = 0;
-  bool _complete = false;
-
-  /// What was last searched, and what [_members] were found with.
-  String _searched = '';
-  String _found = '';
-
-  /// Why [_failedPage] was not received.
-  ApiError? _error;
-  int _failedPage = 1;
-
-  /// The request being waited for, if any: answers to others are outdated.
-  Object? _request;
 
   @override
   Session get session => widget.session;
@@ -58,23 +44,21 @@ class _MembersScreenState extends State<MembersScreen> with CloseOnceSignedOut {
   void initState() {
     super.initState();
     _scroll.addListener(_onScroll);
-    _load();
+    _find();
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _list.dispose();
     _search.dispose();
     _scroll.dispose();
     super.dispose();
   }
 
   void _onScroll() {
-    if (_request == null &&
-        _error == null &&
-        !_complete &&
-        _scroll.position.extentAfter < _ahead) {
-      _load(page: _page + 1);
+    if (_scroll.position.extentAfter < _ahead) {
+      _list.more();
     }
   }
 
@@ -92,64 +76,70 @@ class _MembersScreenState extends State<MembersScreen> with CloseOnceSignedOut {
 
   void _find() {
     _timer?.cancel();
-    if (_search.text.trim() != _searched) {
-      _load();
+    final text = _search.text.trim();
+    if (text != _list.searched || _list.members == null) {
+      _refresh();
     }
   }
 
-  Future<void> _load({int page = 1}) async {
-    final request = Object();
-    // the next members are those of the list, whatever is being typed
-    final searched = page > 1 ? _found : _search.text.trim();
-    setState(() {
-      _request = request;
-      _searched = searched;
-      _error = null;
-    });
-    MembersPage? answer;
-    ApiError? error;
-    try {
-      answer = await session.getMembers(search: searched, page: page);
-    } on ApiException catch (e) {
-      error = e.error;
-    }
-    if (!mounted || !identical(request, _request)) {
-      return;
-    }
-    setState(() {
-      _request = null;
-      _error = error;
-      if (answer != null) {
-        _members = {
-          if (page > 1) ...?_members,
-          for (final member in answer.members) member.id: member,
-        };
-        _page = page;
-        _found = searched;
-        _total = answer.total;
-        _complete = answer.members.isEmpty || _members!.length >= _total;
-      } else {
-        _failedPage = page;
-        // access withdrawn, or members that are not those searched: they must
-        // not be shown any longer
-        if (error == ApiError.unauthorized ||
-            error == ApiError.forbidden ||
-            searched != _found) {
-          _members = null;
-          _failedPage = 1;
-        }
-      }
-    });
-    if (page == 1 && _scroll.hasClients) {
+  Future<void> _refresh() async {
+    await _list.search(_search.text);
+    if (mounted && _scroll.hasClients) {
       _scroll.jumpTo(0);
     }
   }
 
-  void _open(Member member) => Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => MemberScreen(session: session, member: member),
-    ),
-  );
+  Future<void> _open(int index) async {
+    var shown = index;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => MemberScreen(
+          session: session,
+          list: _list,
+          index: index,
+          onShown: (index) => shown = index,
+        ),
+      ),
+    );
+    if (mounted) {
+      _reveal(shown);
+    }
+  }
+
+  /// Bring a member that may be far below into view.
+  ///
+  /// Rows that are not built have no position: the list goes where it
+  /// probably is, then again once rows around are built, closer each time.
+  void _reveal(int index, [int attempts = 5]) {
+    final members = _list.members;
+    if (!mounted ||
+        members == null ||
+        index >= members.length ||
+        !_scroll.hasClients) {
+      return;
+    }
+    if (_rows[members[index].id]?.currentContext case final row?) {
+      Scrollable.ensureVisible(row, alignment: 0.5);
+      return;
+    }
+    if (attempts == 0) {
+      return;
+    }
+    final position = _scroll.position;
+    // rows have the same height, and the count comes first
+    final row =
+        (position.maxScrollExtent + position.viewportDimension) /
+        (members.length + 1);
+    _scroll.jumpTo(
+      (row * (index + 1) - position.viewportDimension / 2).clamp(
+        0,
+        position.maxScrollExtent,
+      ),
+    );
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _reveal(index, attempts - 1),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -180,22 +170,31 @@ class _MembersScreenState extends State<MembersScreen> with CloseOnceSignedOut {
               ),
             ),
           ),
-          // keeps its place, so that the list does not move
-          SizedBox(
-            height: 4,
-            child: _request != null && _members != null
-                ? const LinearProgressIndicator()
-                : null,
+          Expanded(
+            child: ListenableBuilder(
+              listenable: _list,
+              builder: (context, _) => Column(
+                children: [
+                  // keeps its place, so that the list does not move
+                  SizedBox(
+                    height: 4,
+                    child: _list.loading && _list.members != null
+                        ? const LinearProgressIndicator()
+                        : null,
+                  ),
+                  Expanded(child: _members(l10n, margin)),
+                ],
+              ),
+            ),
           ),
-          Expanded(child: _list(l10n, margin)),
         ],
       ),
     );
   }
 
-  Widget _list(AppLocalizations l10n, double margin) {
-    final members = _members?.values.toList();
-    final error = _error;
+  Widget _members(AppLocalizations l10n, double margin) {
+    final members = _list.members;
+    final error = _list.error;
     if (members == null && error == null) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -205,13 +204,13 @@ class _MembersScreenState extends State<MembersScreen> with CloseOnceSignedOut {
         : ErrorCard(
             error: error,
             hasData: members != null,
-            onRetry: () => _load(page: _failedPage),
+            onRetry: _list.retry,
             onSignInAgain: () => signOut(context, session),
           );
     // beside the members that are missing
-    final errorLast = errorCard != null && _failedPage > 1;
+    final errorLast = errorCard != null && _list.failedPage > 1;
     return RefreshIndicator(
-      onRefresh: _load,
+      onRefresh: _refresh,
       child: ListView.builder(
         controller: _scroll,
         physics: const AlwaysScrollableScrollPhysics(),
@@ -224,12 +223,16 @@ class _MembersScreenState extends State<MembersScreen> with CloseOnceSignedOut {
             child = errorCard!;
           } else if (index > 0) {
             final member = members![index - 1];
-            child = _MemberTile(member: member, onTap: () => _open(member));
+            child = _MemberTile(
+              key: _rows.putIfAbsent(member.id, GlobalKey.new),
+              member: member,
+              onTap: () => _open(index - 1),
+            );
           } else if (errorCard != null && !errorLast) {
             child = errorCard;
           } else {
             child = Text(
-              count == 0 ? l10n.membersNone : l10n.membersCount(_total),
+              count == 0 ? l10n.membersNone : l10n.membersCount(_list.total),
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -247,7 +250,7 @@ class _MembersScreenState extends State<MembersScreen> with CloseOnceSignedOut {
 }
 
 class _MemberTile extends StatelessWidget {
-  const _MemberTile({required this.member, required this.onTap});
+  const _MemberTile({super.key, required this.member, required this.onTap});
 
   final Member member;
   final VoidCallback onTap;
