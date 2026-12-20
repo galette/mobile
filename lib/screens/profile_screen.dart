@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -62,6 +64,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final l10n = AppLocalizations.of(context);
     final member = widget.session.member;
     final error = _error;
+    // being offline is nothing to worry about once there is a card to show
+    final offline = member != null && error == ApiError.network;
+    final margin = max(20.0, (MediaQuery.sizeOf(context).width - 600) / 2);
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.myProfile),
@@ -79,16 +84,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
               onRefresh: _load,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+                padding: EdgeInsets.fromLTRB(margin, 4, margin, 28),
                 children: [
                   // the card comes first: it may be shown at an entrance
                   if (member != null) ..._card(context, member),
                   if (error != null) ...[
                     const SizedBox(height: 16),
                     _ErrorCard(
-                      message: member != null && error == ApiError.network
+                      message: offline
                           ? l10n.offline
                           : errorMessage(l10n, error),
+                      calm: offline,
                       // trying a refused token again is pointless
                       action: error == ApiError.unauthorized
                           ? l10n.signInAgain
@@ -369,11 +375,13 @@ class _Section extends StatelessWidget {
 class _ErrorCard extends StatelessWidget {
   const _ErrorCard({
     required this.message,
+    required this.calm,
     required this.action,
     required this.onPressed,
   });
 
   final String message;
+  final bool calm;
   final String action;
   final VoidCallback onPressed;
 
@@ -381,12 +389,18 @@ class _ErrorCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Card(
-      color: colors.errorContainer,
+      color: calm ? null : colors.errorContainer,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            Text(message, style: TextStyle(color: colors.onErrorContainer)),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: calm ? colors.onSurface : colors.onErrorContainer,
+              ),
+            ),
             const SizedBox(height: 8),
             OutlinedButton(onPressed: onPressed, child: Text(action)),
           ],
