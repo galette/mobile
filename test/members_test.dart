@@ -154,9 +154,80 @@ void main() {
 
     await tester.tap(find.text('Name2 Ann'));
     await tester.pumpAndSettle();
+    expect(find.text('Member 2 of 2'), findsOneWidget);
     expect(find.text('Ann Name2'), findsOneWidget);
     expect(find.text('ann2@example.org'), findsOneWidget);
     expect(find.text('My contributions'), findsNothing);
+  });
+
+  testWidgets('goes from one member to the next', (tester) async {
+    final asked = <String?>[];
+    await open(tester, (request) async {
+      final number = request.url.queryParameters['page'];
+      asked.add(number);
+      return number == '1'
+          ? page([for (var i = 1; i <= 50; i++) someone(i)], total: 52)
+          : page([someone(51), someone(52)], total: 52);
+    });
+    await tester.tap(find.text('Name1 Ann'));
+    await tester.pumpAndSettle();
+    expect(find.text('Member 1 of 52'), findsOneWidget);
+    expect(find.byTooltip('Previous member'), findsOneWidget);
+    expect(
+      tester
+          .widget<IconButton>(
+            find.ancestor(
+              of: find.byIcon(Icons.chevron_left),
+              matching: find.byType(IconButton),
+            ),
+          )
+          .onPressed,
+      isNull,
+    );
+
+    await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('Member 2 of 52'), findsOneWidget);
+    expect(find.text('Ann Name2'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Previous member'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ann Name1'), findsOneWidget);
+    expect(asked, ['1'], reason: 'far from the end');
+
+    // close to the end, the next members are asked for
+    for (var i = 0; i < 48; i++) {
+      await tester.tap(find.byTooltip('Next member'));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Member 49 of 52'), findsOneWidget);
+    expect(asked, ['1', '2']);
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.byTooltip('Next member'));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Ann Name52'), findsOneWidget);
+
+    // back on the list, where the last member seen is
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Name52 Ann'), findsOneWidget);
+    expect(tester.getRect(find.text('Name52 Ann')).top, greaterThan(0));
+  });
+
+  testWidgets('says why the next members are missing', (tester) async {
+    await open(
+      tester,
+      (request) async => request.url.queryParameters['page'] == '1'
+          ? page([someone(1), someone(2)], total: 3)
+          : throw http.ClientException('offline'),
+    );
+    await tester.tap(find.text('Name2 Ann'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Next member'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Unable to reach'), findsOneWidget);
+    expect(find.text('Member'), findsOneWidget);
   });
 
   testWidgets('searches once typing stops', (tester) async {
