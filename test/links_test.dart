@@ -58,6 +58,57 @@ void main() {
     expect(phoneLink('+'), isNull);
   });
 
+  test('writes to an address', () {
+    expect(mailLink('zoe@example.org').toString(), 'mailto:zoe@example.org');
+    expect(mailLink(' zoe@example.org ').toString(), 'mailto:zoe@example.org');
+  });
+
+  test('has nothing to write to without an address', () {
+    expect(mailLink(''), isNull);
+    expect(mailLink('zoe'), isNull);
+    expect(mailLink('zoe @example.org'), isNull);
+    expect(mailLink('zoe@exa@mple.org'), isNull);
+  });
+
+  testWidgets('writes to the email address', (tester) async {
+    await showMember(tester, {
+      'email': 'zoe@example.org',
+      'address': '1 rue des Lilas',
+    });
+    expect(find.byIcon(Icons.mail_outlined), findsOneWidget);
+
+    await tester.tap(find.text('zoe@example.org'));
+    // anything else is still plain text
+    await tester.tap(find.text('1 rue des Lilas'));
+    await tester.pumpAndSettle();
+
+    expect(opened.map((link) => '$link'), ['mailto:zoe@example.org']);
+  });
+
+  testWidgets('says so when nothing can write', (tester) async {
+    answer = false;
+    await showMember(tester, {
+      'email': 'zoe@example.org',
+    }, locale: const Locale('fr'));
+
+    await tester.tap(find.text('zoe@example.org'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Aucune application ne peut écrire à cette adresse.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('keeps an odd address as text', (tester) async {
+    await showMember(tester, {'email': 'not an address'});
+
+    expect(find.byIcon(Icons.mail_outlined), findsNothing);
+    await tester.tap(find.text('not an address'));
+    await tester.pumpAndSettle();
+    expect(opened, isEmpty);
+  });
+
   testWidgets('calls the landline and the mobile phone', (tester) async {
     await showMember(tester, {
       'email': 'zoe@example.org',
@@ -68,8 +119,6 @@ void main() {
 
     await tester.tap(find.text('01 23 45 67 89'));
     await tester.tap(find.text('+33 6 12 34 56 78'));
-    // anything else is still plain text
-    await tester.tap(find.text('zoe@example.org'));
     await tester.pumpAndSettle();
 
     expect(opened.map((link) => '$link'), [
@@ -128,10 +177,13 @@ void main() {
       'Call',
     );
 
-    final email = tester.getSemantics(find.text('a@b.org')).getSemanticsData();
+    final email = tester.getSemantics(row('a@b.org')).getSemanticsData();
     expect(email.label, 'Email\na@b.org');
-    expect(email.flagsCollection.isButton, isFalse);
-    expect(email.hasAction(SemanticsAction.tap), isFalse);
+    expect(email.flagsCollection.isButton, isTrue);
+    expect(
+      tester.getSemantics(row('a@b.org')).hintOverrides?.onTapHint,
+      'Write',
+    );
     semantics.dispose();
   });
 }

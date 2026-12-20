@@ -79,6 +79,8 @@
   "mobilePhone": "Mobile phone",
   "call": "Call",
   "cannotCall": "No application can call this number.",
+  "write": "Write",
+  "cannotWrite": "No application can write to this address.",
   "address": "Address",
   "login": "Username",
   "creationDate": "Member since",

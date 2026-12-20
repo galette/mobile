@@ -25,7 +25,7 @@ List<Widget> memberSections(
   final l10n = AppLocalizations.of(context);
   String? date(DateTime? value) =>
       value == null ? null : formatDate(context, value);
-  // a phone number is a button that dials it
+  // a phone number is a button that dials it,
   Widget? phone(String label, String? number) {
     if (number == null) {
       return null;
@@ -37,6 +37,21 @@ List<Widget> memberSections(
       icon: Icons.call_outlined,
       tapHint: l10n.call,
       onTap: link == null ? null : () => dial(context, link),
+    );
+  }
+
+  // and an email address writes to it
+  Widget? email(String? address) {
+    if (address == null) {
+      return null;
+    }
+    final link = mailLink(address);
+    return SectionValue(
+      label: l10n.email,
+      value: address,
+      icon: Icons.mail_outlined,
+      tapHint: l10n.write,
+      onTap: link == null ? null : () => write(context, link),
     );
   }
 
@@ -53,7 +68,7 @@ List<Widget> memberSections(
       value(l10n.creationDate, date(member.creationDate)),
     ], membershipLink),
     ...section(l10n.sectionContact, [
-      value(l10n.email, member.email),
+      email(member.email),
       phone(l10n.phone, member.phone),
       phone(l10n.mobilePhone, member.mobilePhone),
       value(l10n.address, member.fullAddress),

@@ -68,6 +68,8 @@
   "mobilePhone": "Mobile",
   "call": "Appeler",
   "cannotCall": "Aucune application ne peut appeler ce numéro.",
+  "write": "Écrire",
+  "cannotWrite": "Aucune application ne peut écrire à cette adresse.",
   "address": "Adresse",
   "login": "Identifiant",
   "creationDate": "Adhérent depuis",
