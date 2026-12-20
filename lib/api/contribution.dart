@@ -21,7 +21,6 @@ class Contribution {
   ContributionKind? get kind =>
       ContributionKind.values.asNameMap()[_json['kind']];
 
-  /// As typed in Galette, not translated.
   String? get type => _json.label('type');
 
   num? get amount => switch (_json['amount']) {
@@ -37,7 +36,6 @@ class Contribution {
     _ => null,
   };
 
-  /// As typed in Galette, not translated.
   String? get paymentType => _json.label('payment_type');
 
   /// When it was recorded.

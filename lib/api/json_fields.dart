@@ -5,11 +5,13 @@ extension JsonFields on Map<String, dynamic> {
     return value is String && value.trim().isNotEmpty ? value.trim() : null;
   }
 
-  /// Label of an entry of a list, such as a status.
-  String? label(String key) {
-    final value = this[key];
-    return value is Map<String, dynamic> ? value.string('label') : null;
-  }
+  /// Label of an entry of a list, such as a status, in the language the member
+  /// has chosen in Galette. Older versions only send the original one.
+  String? label(String key) => switch (this[key]) {
+    final Map<String, dynamic> value =>
+      value.string('translated_label') ?? value.string('label'),
+    _ => null,
+  };
 
   DateTime? date(String key) => DateTime.tryParse(string(key) ?? '');
 }
