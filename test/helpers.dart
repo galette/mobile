@@ -1,8 +1,10 @@
 import 'dart:convert';
 
+import 'package:flutter_test/flutter_test.dart';
 import 'package:galette/api/galette_api.dart';
 import 'package:galette/api/oauth.dart';
 import 'package:galette/session/credentials_store.dart';
+import 'package:galette/settings.dart';
 import 'package:http/http.dart' as http;
 
 final credentials = Credentials(
@@ -120,6 +122,21 @@ class MemoryStore implements CredentialsStore {
   }
 }
 
+class MemorySettingsStore implements SettingsStore {
+  MemorySettingsStore([this.theme]);
+
+  String? theme;
+  bool failing = false;
+
+  @override
+  Future<String?> readTheme() async =>
+      failing ? throw Exception('storage') : theme;
+
+  @override
+  Future<void> writeTheme(String name) async =>
+      failing ? throw Exception('storage') : theme = name;
+}
+
 http.Response meResponse(Map<String, dynamic> member) => http.Response.bytes(
   utf8.encode(
     jsonEncode({
@@ -137,3 +154,21 @@ http.Response meResponse(Map<String, dynamic> member) => http.Response.bytes(
   200,
   headers: {'content-type': 'application/json'},
 );
+
+Future<void> scrollAndTap(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+}
+
+Future<void> openSettings(WidgetTester tester) async {
+  await tester.tap(find.byTooltip('Settings'));
+  await tester.pumpAndSettle();
+}
+
+Future<void> signOut(WidgetTester tester) async {
+  await openSettings(tester);
+  await tester.scrollUntilVisible(find.text('Sign out'), 100);
+  await scrollAndTap(tester, find.text('Sign out'));
+  await tester.pumpAndSettle();
+}

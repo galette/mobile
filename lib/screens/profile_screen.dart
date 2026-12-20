@@ -7,14 +7,23 @@ import '../api/galette_api.dart';
 import '../api/member.dart';
 import '../l10n/app_localizations.dart';
 import '../session/session.dart';
+import '../settings.dart';
 import '../theme.dart';
 import 'error_message.dart';
 import 'galette_card.dart';
+import 'section.dart';
+import 'settings_screen.dart';
+import 'sign_out.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key, required this.session});
+  const ProfileScreen({
+    super.key,
+    required this.session,
+    required this.settings,
+  });
 
   final Session session;
+  final Settings settings;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -74,15 +83,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _load();
   }
 
-  Future<void> _signOut() async {
-    final message = AppLocalizations.of(context).errorStorage;
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      await widget.session.signOut();
-    } on StorageException {
-      messenger.showSnackBar(SnackBar(content: Text(message)));
-    }
-  }
+  Future<void> _signOut() => signOut(context, widget.session);
+
+  void _openSettings() => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) =>
+          SettingsScreen(session: widget.session, settings: widget.settings),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -97,9 +105,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         title: Text(l10n.myProfile),
         actions: [
           IconButton(
-            icon: const Icon(Icons.logout),
-            tooltip: l10n.signOut,
-            onPressed: _signOut,
+            icon: const Icon(Icons.settings_outlined),
+            tooltip: l10n.settings,
+            onPressed: _openSettings,
           ),
         ],
       ),
@@ -168,34 +176,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
   List<Widget> _details(BuildContext context, Member member) {
     final l10n = AppLocalizations.of(context);
     String? date(DateTime? value) => _date(context, value);
+    // missing values are left out, and so are sections without any
+    List<Widget> section(String title, List<(String, String?)> rows) {
+      final values = [
+        for (final (label, value) in rows)
+          if (value != null) SectionValue(label: label, value: value),
+      ];
+      return [if (values.isNotEmpty) Section(title: title, children: values)];
+    }
 
     return [
-      _Section(
-        title: l10n.sectionMembership,
-        rows: [
-          (l10n.number, member.number),
-          (l10n.creationDate, date(member.creationDate)),
-        ],
-      ),
-      _Section(
-        title: l10n.sectionContact,
-        rows: [
-          (l10n.email, member.email),
-          (l10n.phone, member.phone),
-          (l10n.mobilePhone, member.mobilePhone),
-          (l10n.address, member.fullAddress),
-        ],
-      ),
-      _Section(
-        title: l10n.sectionIdentity,
-        rows: [
-          (l10n.companyName, member.companyName),
-          (l10n.nickname, member.nickname),
-          (l10n.login, member.login),
-          (l10n.birthdate, date(member.birthdate)),
-          (l10n.job, member.job),
-        ],
-      ),
+      ...section(l10n.sectionMembership, [
+        (l10n.number, member.number),
+        (l10n.creationDate, date(member.creationDate)),
+      ]),
+      ...section(l10n.sectionContact, [
+        (l10n.email, member.email),
+        (l10n.phone, member.phone),
+        (l10n.mobilePhone, member.mobilePhone),
+        (l10n.address, member.fullAddress),
+      ]),
+      ...section(l10n.sectionIdentity, [
+        (l10n.companyName, member.companyName),
+        (l10n.nickname, member.nickname),
+        (l10n.login, member.login),
+        (l10n.birthdate, date(member.birthdate)),
+        (l10n.job, member.job),
+      ]),
     ];
   }
 }
@@ -314,84 +321,6 @@ class _Badge extends StatelessWidget {
           fontSize: 15,
           fontWeight: FontWeight.bold,
         ),
-      ),
-    );
-  }
-}
-
-/// A titled list of values; those that are missing are left out.
-class _Section extends StatelessWidget {
-  const _Section({required this.title, required this.rows});
-
-  final String title;
-  final List<(String, String?)> rows;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final visible = [
-      for (final (label, value) in rows)
-        if (value != null) (label, value),
-    ];
-    if (visible.isEmpty) {
-      return const SizedBox.shrink();
-    }
-    return Padding(
-      padding: const EdgeInsets.only(top: 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8),
-            child: Semantics(
-              header: true,
-              child: Text(
-                title,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ),
-          Card(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final (i, (label, value)) in visible.indexed) ...[
-                  if (i > 0) const Divider(height: 1),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 13,
-                    ),
-                    child: MergeSemantics(
-                      // a value too long to sit beside its label goes below
-                      child: Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        spacing: 20,
-                        children: [
-                          Text(
-                            label,
-                            style: TextStyle(
-                              color: colors.onSurfaceVariant,
-                              fontSize: 15,
-                              height: 1.45,
-                            ),
-                          ),
-                          Text(
-                            value,
-                            style: const TextStyle(fontSize: 16, height: 1.36),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }

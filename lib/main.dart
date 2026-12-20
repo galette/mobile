@@ -6,8 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import 'app.dart';
 import 'session/credentials_store.dart';
 import 'session/session.dart';
+import 'settings.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks([
@@ -19,5 +20,8 @@ void main() {
     client: http.Client(),
   );
   session.restore();
-  runApp(GaletteApp(session: session));
+  final settings = Settings(store: const SecureSettingsStore());
+  // first: the screen must not change color once shown
+  await settings.restore();
+  runApp(GaletteApp(session: session, settings: settings));
 }

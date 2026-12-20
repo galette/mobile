@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:galette/api/member.dart';
 import 'package:galette/app.dart';
 import 'package:galette/session/credentials_store.dart';
 import 'package:galette/session/session.dart';
+import 'package:galette/settings.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,8 +16,9 @@ import 'helpers.dart';
 Future<void> start(
   WidgetTester tester,
   MemoryStore store,
-  MockClientHandler handler,
-) async {
+  MockClientHandler handler, {
+  SettingsStore? settingsStore,
+}) async {
   final session = Session(
     store: store,
     client: MockClient(
@@ -32,14 +35,11 @@ Future<void> start(
   );
   addTearDown(session.dispose);
   await session.restore();
-  await tester.pumpWidget(GaletteApp(session: session));
+  final settings = Settings(store: settingsStore ?? MemorySettingsStore());
+  addTearDown(settings.dispose);
+  await settings.restore();
+  await tester.pumpWidget(GaletteApp(session: session, settings: settings));
   await tester.pumpAndSettle();
-}
-
-Future<void> scrollAndTap(WidgetTester tester, Finder finder) async {
-  await tester.ensureVisible(finder);
-  await tester.pumpAndSettle();
-  await tester.tap(finder);
 }
 
 Future<void> signIn(WidgetTester tester, {String url = 'example.org'}) async {
@@ -74,8 +74,7 @@ void main() {
     expect(store.value!.token, 'gal_new');
     expect(store.value!.baseUrl.toString(), 'https://example.org');
 
-    await tester.tap(find.byTooltip('Sign out'));
-    await tester.pumpAndSettle();
+    await signOut(tester);
     expect(find.text('Connect to Galette'), findsOneWidget);
     expect(store.value, isNull);
   });
@@ -247,8 +246,7 @@ void main() {
     await start(tester, store, (_) => answer.future);
     expect(find.text('Zoé'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Sign out'));
-    await tester.pumpAndSettle();
+    await signOut(tester);
     expect(store.member, isNull);
 
     answer.complete(meResponse({'surname': 'Zoé'}));
@@ -292,9 +290,98 @@ void main() {
     expect(find.text('Inactive account'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.byTooltip('Sign out'));
-    await tester.pumpAndSettle();
+    await signOut(tester);
     expect(find.text('Connect to Galette'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  Brightness brightness(WidgetTester tester) =>
+      Theme.of(tester.element(find.byType(Scaffold).last)).brightness;
+
+  testWidgets('changes the theme, and keeps it', (tester) async {
+    final settings = MemorySettingsStore();
+    Future<void> launch() => start(
+      tester,
+      MemoryStore(credentials),
+      (_) async => meResponse({'surname': 'Zoé'}),
+      settingsStore: settings,
+    );
+    await launch();
+    expect(brightness(tester), Brightness.light);
+
+    await openSettings(tester);
+    expect(find.text('https://galette.example.org'), findsOneWidget);
+    await tester.tap(find.text('Dark'));
+    await tester.pumpAndSettle();
+    expect(brightness(tester), Brightness.dark);
+    expect(settings.theme, 'dark');
+
+    await tester.pumpWidget(const SizedBox());
+    await launch();
+    expect(find.text('My profile'), findsOneWidget);
+    expect(brightness(tester), Brightness.dark);
+  });
+
+  testWidgets('follows the device unless told otherwise', (tester) async {
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    await start(tester, MemoryStore(), (_) => fail('no request expected'));
+    expect(brightness(tester), Brightness.dark);
+  });
+
+  testWidgets('changes the theme without a working storage', (tester) async {
+    await start(
+      tester,
+      MemoryStore(credentials),
+      (_) async => meResponse({}),
+      settingsStore: MemorySettingsStore()..failing = true,
+    );
+    await openSettings(tester);
+    await tester.tap(find.text('Dark'));
+    await tester.pumpAndSettle();
+    expect(brightness(tester), Brightness.dark);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('stays on the settings when signing out fails', (tester) async {
+    final store = MemoryStore(credentials);
+    await start(tester, store, (_) async => meResponse({}));
+    store.failing = true;
+    await signOut(tester);
+    expect(find.text('Settings'), findsOneWidget);
+    expect(
+      find.text('Unable to access the secure storage of this device.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('limits the buttons to their own row', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await start(tester, MemoryStore(credentials), (_) async => meResponse({}));
+    await openSettings(tester);
+    await tester.scrollUntilVisible(find.text('Sign out'), 100);
+    expect(
+      tester.getSemantics(find.text('Sign out')).rect.height,
+      tester.getSize(find.widgetWithText(ListTile, 'Sign out')).height,
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('shows the licenses', (tester) async {
+    await start(tester, MemoryStore(credentials), (_) async => meResponse({}));
+    await openSettings(tester);
+    await tester.scrollUntilVisible(find.text('Licenses'), 100);
+    await scrollAndTap(tester, find.text('Licenses'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('GNU General Public License'), findsWidgets);
+  });
+
+  test('shows the version of the package', () {
+    expect(
+      File('pubspec.yaml').readAsStringSync(),
+      contains(
+        RegExp('^version: ${RegExp.escape(appVersion)}\\+', multiLine: true),
+      ),
+    );
   });
 }

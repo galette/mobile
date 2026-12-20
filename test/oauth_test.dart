@@ -9,6 +9,7 @@ import 'package:galette/api/oauth.dart';
 import 'package:galette/app.dart';
 import 'package:galette/session/browser.dart';
 import 'package:galette/session/session.dart';
+import 'package:galette/settings.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
@@ -82,7 +83,12 @@ void main() {
     );
     addTearDown(session.dispose);
     await session.restore();
-    await tester.pumpWidget(GaletteApp(session: session));
+    await tester.pumpWidget(
+      GaletteApp(
+        session: session,
+        settings: Settings(store: MemorySettingsStore()),
+      ),
+    );
     await tester.pumpAndSettle();
   }
 
@@ -100,8 +106,7 @@ void main() {
     expect(find.text('Zoé'), findsOneWidget);
     expect(store.value!.refreshToken, 'refresh_new');
 
-    await tester.tap(find.byTooltip('Sign out'));
-    await tester.pumpAndSettle();
+    await signOut(tester);
     expect(find.text('Connect to Galette'), findsOneWidget);
     expect(store.value, isNull);
     expect(instance.revoked, ['refresh_new']);
@@ -117,8 +122,7 @@ void main() {
     await start(tester);
     await signIn(tester);
     instance.offline = true;
-    await tester.tap(find.byTooltip('Sign out'));
-    await tester.pumpAndSettle();
+    await signOut(tester);
     expect(find.text('Connect to Galette'), findsOneWidget);
     expect(store.value, isNull);
   });
@@ -203,7 +207,12 @@ void main() {
       );
       addTearDown(session.dispose);
       await session.restore();
-      await tester.pumpWidget(GaletteApp(session: session));
+      await tester.pumpWidget(
+        GaletteApp(
+          session: session,
+          settings: Settings(store: MemorySettingsStore()),
+        ),
+      );
       await tester.pumpAndSettle();
     }
 
@@ -275,7 +284,12 @@ void main() {
     );
     addTearDown(session.dispose);
     await session.restore();
-    await tester.pumpWidget(GaletteApp(session: session));
+    await tester.pumpWidget(
+      GaletteApp(
+        session: session,
+        settings: Settings(store: MemorySettingsStore()),
+      ),
+    );
     await tester.pumpAndSettle();
     await signIn(tester);
     expect(find.textContaining('is not available at'), findsOneWidget);
