@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
@@ -102,22 +104,39 @@ class Session extends ChangeNotifier {
   /// Sign in on the instance itself, with the browser.
   Future<void> signInWithBrowser(Uri baseUrl) async {
     final oauth = OAuthApi(_client);
-    if (!await oauth.isAvailable(baseUrl)) {
-      throw const OAuthUnavailable();
-    }
-    final attempt = AuthorizationAttempt(baseUrl);
+    final attempt = AuthorizationAttempt(await _findRoot(oauth, baseUrl));
     final code = attempt.readCode(await _browser(attempt.url));
     await signIn(await oauth.exchange(attempt, code));
+  }
+
+  /// Find the instance from the address of any of its pages.
+  Future<Uri> _findRoot(OAuthApi oauth, Uri address) async {
+    var url = address;
+    while (!await oauth.isAvailable(url)) {
+      if (url.path.isEmpty) {
+        throw const OAuthUnavailable();
+      }
+      url = url.replace(path: url.path.substring(0, url.path.lastIndexOf('/')));
+    }
+    return url;
   }
 
   /// Check credentials against the instance, then keep them.
   Future<void> signIn(Credentials credentials) async {
     final api = _createApi(credentials);
-    final member = await api.getMe();
+    final Member member;
     try {
-      await _store.write(credentials);
+      member = await api.getMe();
+      try {
+        // maybe renewed already
+        await _store.write(api.credentials);
+      } catch (_) {
+        throw const StorageException();
+      }
     } catch (_) {
-      throw const StorageException();
+      // nobody would use this access
+      unawaited(_revoke(api.credentials));
+      rethrow;
     }
     _api = api;
     _lastAddress = credentials.baseUrl;
@@ -188,11 +207,15 @@ class Session extends ChangeNotifier {
     notifyListeners();
 
     if (credentials != null) {
-      try {
-        await OAuthApi(_client).revoke(credentials);
-      } on ApiException {
-        // signing out also works offline: the access expires by itself
-      }
+      await _revoke(credentials);
+    }
+  }
+
+  Future<void> _revoke(Credentials credentials) async {
+    try {
+      await OAuthApi(_client).revoke(credentials);
+    } on ApiException {
+      // also works offline: the access expires by itself
     }
   }
 }

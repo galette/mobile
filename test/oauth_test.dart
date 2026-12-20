@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
@@ -102,7 +103,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Connect to Galette'), findsOneWidget);
     expect(store.value, isNull);
-    expect(instance.revoked, ['gal_new']);
+    expect(instance.revoked, ['refresh_new']);
 
     // the address does not have to be typed again
     expect(find.text('https://example.org'), findsOneWidget);
@@ -146,6 +147,16 @@ void main() {
           'eu.galette:/oauth?code=wrong&state=${url.queryParameters['state']}',
       'Signing in did not complete. Try again.',
     ),
+    (
+      'answering nonsense',
+      (_) async => 'eu.galette:/oauth?code=%FF',
+      'Access to your account was not granted.',
+    ),
+    (
+      'failing unexpectedly',
+      (_) => throw StateError('unexpected'),
+      'Signing in did not complete. Try again.',
+    ),
   ]) {
     testWidgets('does not sign in with a browser $name', (tester) async {
       await start(tester, browser: browser);
@@ -173,6 +184,106 @@ void main() {
     await tester.pumpAndSettle();
     await signIn(tester);
     expect(find.textContaining('is not available at'), findsOneWidget);
+  });
+
+  testWidgets('finds the instance from the address of a page', (tester) async {
+    final asked = <String>[];
+    final session = Session(
+      store: store,
+      client: MockClient((request) async {
+        final path = request.url.path;
+        if (!path.startsWith('/galette/oauth/') &&
+            !path.startsWith('/galette/api/')) {
+          asked.add(path);
+          return http.Response('', 404);
+        }
+        return instance(
+          http.Request(
+              request.method,
+              request.url.replace(path: path.substring('/galette'.length)),
+            )
+            ..headers.addAll(request.headers)
+            ..bodyBytes = request.bodyBytes,
+        );
+      }),
+      browser: (url) {
+        expect(url.path, '/galette/oauth/authorize');
+        instance.challenge = url.queryParameters['code_challenge'];
+        return agree(url);
+      },
+    );
+    addTearDown(session.dispose);
+    await session.signInWithBrowser(
+      Uri.parse('https://example.org/galette/member/1'),
+    );
+    expect(asked, [
+      '/galette/member/1/oauth/token',
+      '/galette/member/oauth/token',
+    ]);
+    expect(store.value!.baseUrl.toString(), 'https://example.org/galette');
+  });
+
+  test('looks for the instance up to the root of the site', () async {
+    final session = Session(
+      store: store,
+      client: MockClient(instance.call),
+      browser: instance.browser,
+    );
+    addTearDown(session.dispose);
+    await session.signInWithBrowser(Uri.parse('https://example.org/login'));
+    expect(store.value!.baseUrl.toString(), 'https://example.org');
+  });
+
+  test('keeps the access renewed while signing in', () async {
+    final session = Session(store: store, client: MockClient(instance.call));
+    addTearDown(session.dispose);
+    await session.signIn(oauthCredentials);
+    expect(store.value!.refreshToken, 'refresh_renewed');
+  });
+
+  test('gives up an access that cannot be stored', () async {
+    store.failing = true;
+    final session = Session(
+      store: store,
+      client: MockClient(instance.call),
+      browser: instance.browser,
+    );
+    addTearDown(session.dispose);
+    await expectLater(
+      session.signInWithBrowser(Uri.parse('https://example.org')),
+      throwsA(isA<StorageException>()),
+    );
+    await pumpEventQueue();
+    expect(instance.revoked, ['refresh_new']);
+  });
+
+  test('keeps an access renewed too slowly', () async {
+    final slow = Completer<void>();
+    final api = GaletteApi(
+      MockClient((request) async {
+        final response = await instance(request);
+        if (request.url.path == '/oauth/token') {
+          await slow.future;
+        }
+        return response;
+      }),
+      oauthCredentials,
+      timeout: const Duration(milliseconds: 10),
+      onRefreshed: store.write,
+    );
+    for (var i = 0; i < 2; i++) {
+      await expectLater(
+        api.getMe(),
+        throwsA(
+          isA<ApiException>().having((e) => e.error, 'error', ApiError.network),
+        ),
+      );
+    }
+    slow.complete();
+    await pumpEventQueue();
+    expect(store.value!.refreshToken, 'refresh_renewed');
+    expect((await api.getMe()).displayName, 'Zoé');
+    expect(instance.refreshes, 1);
   });
 
   testWidgets('renews an expired access, and keeps it', (tester) async {

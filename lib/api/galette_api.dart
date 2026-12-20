@@ -58,6 +58,7 @@ Uri? parseInstanceUrl(String input, {bool allowHttp = false}) {
       uri.host.isEmpty ||
       uri.host.contains(RegExp(r'[\s%]')) ||
       uri.userInfo.isNotEmpty ||
+      uri.port > 65535 ||
       !(uri.isScheme('https') || (allowHttp && uri.isScheme('http')))) {
     return null;
   }
@@ -74,6 +75,9 @@ Uri? parseInstanceUrl(String input, {bool allowHttp = false}) {
 }
 
 const defaultTimeout = Duration(seconds: 15);
+
+/// How long a renewal may go on once nobody waits for it any longer.
+const _renewalTimeout = Duration(minutes: 2);
 
 /// Send a request, any failure to get an answer being a network error.
 Future<http.Response> sendRequest(
@@ -162,9 +166,14 @@ class GaletteApi {
     if (response.statusCode == 401) {
       // a refresh token is used once: concurrent requests share the renewal
       if (identical(used, _credentials)) {
-        await (_refreshing ??= _refresh().whenComplete(
+        final refreshing = _refreshing ??= _refresh().whenComplete(
           () => _refreshing = null,
-        ));
+        );
+        // a late answer still counts: the refresh token is used up by then
+        await refreshing.timeout(
+          timeout,
+          onTimeout: () => throw const ApiException(ApiError.network),
+        );
       }
       response = await _send(path);
     }
@@ -174,7 +183,7 @@ class GaletteApi {
   Future<void> _refresh() async {
     final renewed = await OAuthApi(
       _client,
-      timeout: timeout,
+      timeout: _renewalTimeout,
     ).refresh(_credentials.baseUrl, _credentials.refreshToken);
     _credentials = renewed;
     await onRefreshed?.call(renewed);

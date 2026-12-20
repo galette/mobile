@@ -49,8 +49,12 @@ class AuthorizationAttempt {
 
   /// Get the authorization code from the address the browser came back to.
   String readCode(String callback) {
-    final uri = Uri.tryParse(callback);
-    final params = uri?.queryParameters ?? const {};
+    final Map<String, String> params;
+    try {
+      params = Uri.parse(callback).queryParameters;
+    } on FormatException {
+      throw const AuthorizationRefused();
+    }
     final code = params['code'];
     // another application may open this address: the state proves it is ours
     if (params['state'] != _state || code == null || code.isEmpty) {
@@ -92,8 +96,10 @@ class OAuthApi {
     {'grant_type': 'refresh_token', 'refresh_token': refreshToken},
   );
 
+  /// Give the access up: the refresh token stands for all of it, even when it
+  /// has just been renewed.
   Future<void> revoke(Credentials credentials) =>
-      _post(credentials.baseUrl, 'revoke', {'token': credentials.token});
+      _post(credentials.baseUrl, 'revoke', {'token': credentials.refreshToken});
 
   Future<Credentials> _token(Uri baseUrl, Map<String, String> body) async {
     final response = await _post(baseUrl, 'token', body);

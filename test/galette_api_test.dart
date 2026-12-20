@@ -28,6 +28,7 @@ void main() {
       'http://example.org',
       'ftp://example.org',
       'https://user:pass@example.org',
+      'https://example.org:84433',
       'not an address',
     ]) {
       test('refuses "$input"', () => expect(parseInstanceUrl(input), isNull));

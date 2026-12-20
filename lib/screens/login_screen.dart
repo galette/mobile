@@ -65,6 +65,9 @@ class _LoginScreenState extends State<LoginScreen> {
       error = l10n.errorBrowser;
     } on BrowserCancelled {
       // the user knows
+    } catch (_) {
+      // whatever happened, the form must be usable again
+      error = l10n.errorSignIn;
     }
     // once signed in, this screen has been replaced
     if (mounted) {

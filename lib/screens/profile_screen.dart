@@ -21,12 +21,32 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
+  /// How old the card may be when coming back to the application.
+  static const _maxAge = Duration(minutes: 5);
+
+  late final AppLifecycleListener _lifecycle;
   ApiError? _error;
 
   @override
   void initState() {
     super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _onResume);
     if (!widget.session.memberIsFresh) {
+      _load();
+    }
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  /// The application may stay in memory for days.
+  void _onResume() {
+    final date = widget.session.memberDate;
+    if (_error != ApiError.unauthorized &&
+        (date == null || DateTime.now().difference(date) > _maxAge)) {
       _load();
     }
   }

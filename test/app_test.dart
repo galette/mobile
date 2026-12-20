@@ -187,6 +187,31 @@ void main() {
     expect(store.member!.member.toJson()['due_free'], isTrue);
   });
 
+  testWidgets('asks for an old card again when coming back', (tester) async {
+    var requests = 0;
+    await start(tester, MemoryStore(credentials, storedMember()), (_) async {
+      requests++;
+      return requests == 1
+          ? throw http.ClientException('offline')
+          : meResponse({'surname': 'Zoé', 'due_free': true});
+    });
+    expect(find.text('Membership expired'), findsOneWidget);
+
+    Future<void> comeBack() async {
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+    }
+
+    await comeBack();
+    expect(find.text('Exempt from membership fees'), findsOneWidget);
+    expect(requests, 2);
+
+    await comeBack();
+    expect(requests, 2, reason: 'just received');
+  });
+
   for (final status in [401, 403]) {
     testWidgets('drops the card once the access is withdrawn ($status)', (
       tester,
