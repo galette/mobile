@@ -1,7 +1,14 @@
 import 'json_fields.dart';
 
 /// State of a membership, computed from the fields sent by the API.
-enum DueStatus { free, upToDate, expired, none }
+enum DueStatus {
+  free,
+  upToDate,
+  expired,
+  none;
+
+  bool get isLate => this == expired || this == none;
+}
 
 /// A member, as sent by the API.
 ///
@@ -43,6 +50,12 @@ class Member {
   /// First name then last name, or company name; null when none is visible.
   String? get displayName {
     final fullName = [surname, name].nonNulls.join(' ');
+    return fullName.isNotEmpty ? fullName : companyName;
+  }
+
+  /// Last name first, as lists are sorted.
+  String? get sortedName {
+    final fullName = [name, surname].nonNulls.join(' ');
     return fullName.isNotEmpty ? fullName : companyName;
   }
 

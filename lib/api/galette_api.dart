@@ -45,6 +45,9 @@ class Credentials {
   final String refreshToken;
 }
 
+/// Some of the members of a list, and how many there are in all.
+typedef MembersPage = ({List<Member> members, int total});
+
 /// Get the root of an instance from what the user typed or pasted.
 ///
 /// The token is sent with every request: plain http is refused, unless
@@ -210,6 +213,38 @@ class GaletteApi {
       } on FormatException {
         throw const ApiException(ApiError.unavailable);
       }
+    }
+  }
+
+  /// The members the token owner is in charge of, sorted by last name.
+  ///
+  /// [search] applies to their names. Others than staff members and group
+  /// managers are refused, with [ApiError.forbidden].
+  Future<MembersPage> getMembers({
+    String search = '',
+    int page = 1,
+    int perPage = 50,
+  }) async {
+    final query = Uri(
+      queryParameters: {
+        if (search.isNotEmpty) 'q': search,
+        'per_page': '$perPage',
+        'page': '$page',
+      },
+    ).query;
+    final json = await _get('/members?$query');
+    try {
+      return (
+        members: [
+          for (final member in json['data'] as List<dynamic>)
+            Member.fromJson(member as Map<String, dynamic>),
+        ],
+        total: (json['meta'] as Map<String, dynamic>)['total'] as int,
+      );
+    } on TypeError {
+      throw const ApiException(ApiError.unavailable);
+    } on FormatException {
+      throw const ApiException(ApiError.unavailable);
     }
   }
 

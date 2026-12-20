@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
@@ -8,12 +9,11 @@ import '../l10n/app_localizations.dart';
 import '../session/app_lock.dart';
 import '../session/session.dart';
 import '../settings.dart';
-import '../theme.dart';
 import 'contributions_screen.dart';
 import 'error_card.dart';
 import 'format.dart';
-import 'galette_card.dart';
-import 'section.dart';
+import 'member_details.dart';
+import 'members_screen.dart';
 import 'settings_screen.dart';
 import 'sign_out.dart';
 
@@ -45,7 +45,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(onResume: _onResume);
-    if (!widget.session.memberIsFresh) {
+    if (widget.session.memberIsFresh) {
+      unawaited(widget.session.checkMembersAccess());
+    } else {
       _load();
     }
   }
@@ -73,6 +75,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     ApiError? error;
     try {
       await widget.session.refreshMember();
+      // rights may have changed, but the card does not wait for it
+      unawaited(widget.session.checkMembersAccess());
     } on ApiException catch (e) {
       error = e.error;
     }
@@ -87,12 +91,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _load();
   }
 
-  Future<void> _openContributions() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => ContributionsScreen(session: widget.session),
-      ),
-    );
+  void _openContributions() =>
+      _open(ContributionsScreen(session: widget.session));
+
+  Future<void> _open(Widget screen) async {
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => screen));
     // access withdrawn meanwhile: say so
     if (mounted && widget.session.member == null) {
       _retry();
@@ -121,6 +125,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
       appBar: AppBar(
         title: Text(l10n.myProfile),
         actions: [
+          if (member != null && widget.session.seesMembers)
+            IconButton(
+              icon: const Icon(Icons.people_outline),
+              tooltip: l10n.members,
+              onPressed: () => _open(MembersScreen(session: widget.session)),
+            ),
           IconButton(
             icon: const Icon(Icons.settings_outlined),
             tooltip: l10n.settings,
@@ -147,28 +157,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       onSignInAgain: _signOut,
                     ),
                   ],
-                  if (member != null) ..._details(context, member),
+                  if (member != null)
+                    ...memberSections(
+                      context,
+                      member,
+                      membershipLink: ListTile(
+                        title: Text(l10n.myContributions),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: _openContributions,
+                      ),
+                    ),
                 ],
               ),
             ),
     );
   }
 
-  String? _date(BuildContext context, DateTime? value) =>
-      value == null ? null : formatDate(context, value);
-
   /// The card, and how old what it says is.
   List<Widget> _card(BuildContext context, Member member) {
     final theme = Theme.of(context);
     final received = widget.session.memberDate?.toLocal();
     return [
-      _MemberCard(member: member, dueDate: _date(context, member.dueDate)),
+      MemberCard(member: member),
       if (received != null)
         Padding(
           padding: const EdgeInsets.only(top: 10),
           child: Text(
             AppLocalizations.of(context).receivedOn(
-              _date(context, received)!,
+              formatDate(context, received),
               MaterialLocalizations.of(context)
                   .formatTimeOfDay(TimeOfDay.fromDateTime(received)),
             ),
@@ -179,170 +195,5 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ),
     ];
-  }
-
-  List<Widget> _details(BuildContext context, Member member) {
-    final l10n = AppLocalizations.of(context);
-    String? date(DateTime? value) => _date(context, value);
-    // missing values are left out, and so are sections without any
-    List<Widget> section(
-      String title,
-      List<(String, String?)> rows, [
-      Widget? link,
-    ]) {
-      final values = [
-        for (final (label, value) in rows)
-          if (value != null) SectionValue(label: label, value: value),
-        ?link,
-      ];
-      return [if (values.isNotEmpty) Section(title: title, children: values)];
-    }
-
-    return [
-      ...section(
-        l10n.sectionMembership,
-        [
-          (l10n.number, member.number),
-          (l10n.creationDate, date(member.creationDate)),
-        ],
-        ListTile(
-          title: Text(l10n.myContributions),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: _openContributions,
-        ),
-      ),
-      ...section(l10n.sectionContact, [
-        (l10n.email, member.email),
-        (l10n.phone, member.phone),
-        (l10n.mobilePhone, member.mobilePhone),
-        (l10n.address, member.fullAddress),
-      ]),
-      ...section(l10n.sectionIdentity, [
-        (l10n.companyName, member.companyName),
-        (l10n.nickname, member.nickname),
-        (l10n.login, member.login),
-        (l10n.birthdate, date(member.birthdate)),
-        (l10n.job, member.job),
-      ]),
-    ];
-  }
-}
-
-/// The membership card: name, status, and state of the dues.
-class _MemberCard extends StatelessWidget {
-  const _MemberCard({required this.member, required this.dueDate});
-
-  final Member member;
-  final String? dueDate;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final due = member.dueStatus(DateTime.now());
-    final facts = [
-      if (member.status case final status?) (l10n.status, status),
-      if (due == DueStatus.upToDate) (l10n.validUntil, dueDate!),
-      if (due == DueStatus.expired) (l10n.expiredSince, dueDate!),
-    ];
-    return GaletteCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              if (due != null)
-                _Badge(
-                  label: switch (due) {
-                    DueStatus.free => l10n.dueFree,
-                    DueStatus.upToDate => l10n.dueUpToDate,
-                    DueStatus.expired => l10n.dueExpired,
-                    DueStatus.none => l10n.dueNone,
-                  },
-                  late: due == DueStatus.expired || due == DueStatus.none,
-                ),
-              if (!member.active)
-                _Badge(label: l10n.inactiveAccount, late: true),
-            ],
-          ),
-          // keeps long names off the biscuit
-          const SizedBox(height: 48),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Semantics(
-                header: true,
-                child: Text(
-                  member.displayName ?? '${l10n.member} ${member.id}',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 30,
-                    height: 1.1,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              if (facts.isNotEmpty) const SizedBox(height: 14),
-              Wrap(
-                spacing: 32,
-                runSpacing: 8,
-                children: [
-                  for (final (label, value) in facts)
-                    MergeSemantics(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            label,
-                            style: const TextStyle(
-                              color: Color(0xFFC9CDD0),
-                              fontSize: 14,
-                            ),
-                          ),
-                          Text(
-                            value,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 16,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Badge extends StatelessWidget {
-  const _Badge({required this.label, required this.late});
-
-  final String label;
-  final bool late;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-      decoration: BoxDecoration(
-        color: late ? GaletteColors.dueLate : GaletteColors.dueOk,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: late ? GaletteColors.onDueLate : GaletteColors.onDueOk,
-          fontSize: 15,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-    );
   }
 }

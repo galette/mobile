@@ -39,6 +39,7 @@ class Session extends ChangeNotifier {
   Member? _member;
   DateTime? _memberDate;
   bool _memberIsFresh = false;
+  bool _seesMembers = false;
   Uri? _lastAddress;
 
   /// False until stored credentials have been looked for.
@@ -56,6 +57,10 @@ class Session extends ChangeNotifier {
 
   /// Whether [member] was received since the application was started.
   bool get memberIsFresh => _memberIsFresh;
+
+  /// Whether Galette lets the member signed in list others, as last checked by
+  /// [checkMembersAccess].
+  bool get seesMembers => _seesMembers;
 
   /// Last instance used, or tried, kept once signed out.
   Uri? get lastAddress => _lastAddress;
@@ -198,6 +203,7 @@ class Session extends ChangeNotifier {
       rethrow;
     }
     _api = api;
+    _seesMembers = false;
     _lastAddress = credentials.baseUrl;
     await _keepMember(member);
     notifyListeners();
@@ -245,6 +251,47 @@ class Session extends ChangeNotifier {
     }
   }
 
+  /// Find out whether the member signed in is in charge of others.
+  ///
+  /// The API does not tell it, but refuses the list to anyone else. Any other
+  /// failure changes nothing: it is not what the user asked for.
+  Future<void> checkMembersAccess() async {
+    final api = _api;
+    if (api == null) {
+      return;
+    }
+    var allowed = true;
+    try {
+      await api.getMembers(perPage: 1);
+    } on ApiException catch (e) {
+      if (e.error != ApiError.forbidden) {
+        return;
+      }
+      allowed = false;
+    }
+    if (identical(api, _api) && allowed != _seesMembers) {
+      _seesMembers = allowed;
+      notifyListeners();
+    }
+  }
+
+  /// Members the one signed in is in charge of. They are not stored on the
+  /// device.
+  Future<MembersPage> getMembers({String search = '', int page = 1}) async {
+    final api = _api;
+    if (api == null) {
+      return (members: const <Member>[], total: 0);
+    }
+    try {
+      return await api.getMembers(search: search, page: page);
+    } on ApiException catch (e) {
+      if (e.error == ApiError.unauthorized) {
+        await _withdrawMember(api);
+      }
+      rethrow;
+    }
+  }
+
   /// Access withdrawn: the card must not be shown any longer.
   Future<void> _withdrawMember(GaletteApi api) async {
     if (!identical(api, _api)) {
@@ -275,6 +322,7 @@ class Session extends ChangeNotifier {
     _member = null;
     _memberDate = null;
     _memberIsFresh = false;
+    _seesMembers = false;
   }
 
   Future<void> signOut() async {
