@@ -65,7 +65,8 @@ fr:
         "Free license, which allows application stores": Licence libre, compatible avec les boutiques d’applications
         "Public repository": Dépôt public
         "Automatic checks and test builds": Contrôles automatiques et versions d’essai
-        "Signed releases, with version numbers": Versions signées et numérotées
+        "Builds signed with a fixed key": Application signée avec une clé fixe
+        "Published releases, with version numbers": Versions publiées et numérotées
         "Privacy policy": Politique de confidentialité
         "provide releases that Obtainium can follow (optional)": Proposer des versions qu’Obtainium peut suivre (facultatif)
         "Publish on F-Droid (optional)": Publier sur F-Droid (facultatif)

@@ -75,7 +75,7 @@
       "title": "Contributions, reminders and directory",
       "version": "Later",
       "status": "idea",
-      "progress": 0,
+      "progress": 20,
       "summary": "Find your own contributions, get a reminder before your membership expires, unlock the application with a fingerprint and, for those in charge, keep the members directory at hand.",
       "steps": [
         {
@@ -84,7 +84,7 @@
         },
         {
           "text": "Settings",
-          "done": false
+          "done": true
         },
         {
           "text": "Members directory, for those in charge",
@@ -112,7 +112,7 @@
       "title": "Distribution",
       "version": "Later",
       "status": "idea",
-      "progress": 38,
+      "progress": 44,
       "summary": "Make the mobile application easy to install and to keep up to date.",
       "steps": [
         {
@@ -128,7 +128,11 @@
           "done": true
         },
         {
-          "text": "Signed releases, with version numbers",
+          "text": "Builds signed with a fixed key",
+          "done": true
+        },
+        {
+          "text": "Published releases, with version numbers",
           "done": false
         },
         {
