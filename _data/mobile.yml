@@ -8,7 +8,7 @@ en:
     track: In the oven
     updated: Updated on
     step_done: "Done:"
-    one_idea: Idea
+    undecided: Not decided yet
     status:
       done: Done
       progress: In progress
@@ -24,7 +24,7 @@ fr:
     track: Au four
     updated: Mise à jour le
     step_done: "Fait :"
-    one_idea: Idée
+    undecided: Rien n’est décidé
     status:
       done: Terminé
       progress: En cours
@@ -52,11 +52,12 @@ fr:
         "Automatic checks and test builds": Contrôles automatiques et versions d’essai
         "Signed releases, with version numbers": Versions signées et numérotées
         "Privacy policy": Politique de confidentialité
-        "Publish on F-Droid, or else provide releases that Obtainium can follow": Publier sur F-Droid, ou à défaut proposer des versions qu’Obtainium peut suivre
+        "provide releases that Obtainium can follow (optional)": Proposer des versions qu’Obtainium peut suivre (facultatif)
+        "Publish on F-Droid (optional)": Publier sur F-Droid (facultatif)
         "Package for iOS, if it can be built for free": Paquet pour iOS, si on peut le produire gratuitement
     "Read more from Galette":
-      title: Consulter davantage
-      summary: Montrer plus que la carte de membre. Ce sont des idées, rien n’est encore décidé.
+      title: Cotisations, rappels et annuaire
+      summary: Retrouver ses cotisations, recevoir un rappel avant la fin de son adhésion, déverrouiller l’application avec son empreinte et, pour les responsables, garder l’annuaire des adhérents sous la main.
       steps:
         "Own contributions": Ses propres cotisations
         "Settings": Réglages
@@ -70,7 +71,7 @@ fr:
       title: Vérifier les adhésions par QR code
       summary: Permettre à une association de vérifier, à l’entrée d’un événement ou au guichet, qu’une personne est adhérente et à jour, en scannant le QR code de sa carte de membre.
       steps:
-        "QR code issued by Galette for a member, which cannot be forged and only works for a short time": QR code fourni par Galette pour un adhérent, infalsifiable et valable peu de temps
+        "QR code issued by Galette for a member, which cannot be forged, and valid for as long as the association chooses: a few minutes, or the three days of a festival": "QR code fourni par Galette pour un adhérent, infalsifiable et valable aussi longtemps que l’association le souhaite : quelques minutes, ou les trois jours d’un festival"
         "Page opened by scanning it: membership up to date or not, showing as little personal data as possible": "Page ouverte en le scannant : adhésion à jour ou non, avec le moins de données personnelles possible"
         "Choose who can check members, and turn the feature on or off": Choisir qui peut vérifier les adhérents, et activer ou non la fonction
         "Provide the QR code through the REST API": Fournir le QR code par l’API REST

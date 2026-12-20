@@ -1,21 +1,29 @@
 {%- comment -%}
-The roadmap of the application: a biscuit per card, then the cards by status.
+The roadmap of the application: a biscuit per card and one for all the ideas,
+then the cards by status. An idea only shows its summary, not its steps.
 The cards come from _data/roadmap.json (see bin/roadmap.py) and are in English;
 _data/mobile.yml translates them. A text without a translation stays in English.
 {%- endcomment -%}
 {%- assign road = site.data.roadmap -%}
 {%- assign words = mobile_strings.roadmap -%}
+{%- assign ideas = road.cards | where: 'status', 'idea' -%}
+{%- assign stops = road.cards | size | minus: ideas.size -%}
+{%- if ideas.size > 0 -%}{%- assign stops = stops | plus: 1 -%}{%- endif -%}
 <section class="band black" aria-labelledby="roadmap-track">
   <div class="in">
     <h2 id="roadmap-track">{{ words.track }}</h2>
-    <ol class="track" style="--stops: {{ road.cards | size }}">
+    <ol class="track" style="--stops: {{ stops }}">
       {%- for card in road.cards -%}
+        {%- if card.status == 'idea' -%}{%- continue -%}{%- endif -%}
         {%- assign tr = mobile_strings.cards[card.title] -%}
-        {%- if card.progress == nil or card.status == 'idea' -%}{%- assign label = '?' -%}{%- assign baked = 0 -%}
+        {%- if card.progress == nil -%}{%- assign label = '?' -%}{%- assign baked = 0 -%}
         {%- else -%}{%- assign label = card.progress | append: '%' -%}{%- assign baked = card.progress -%}{%- endif -%}
         {%- assign biscuit_id = 'b' | append: forloop.index %}
-      <li><a href="#{{ card.title | slugify }}">{% include biscuit.html id=biscuit_id progress=baked text=label %}<strong{% if cur_lang != 'en' and tr == nil %} lang="en"{% endif %}>{{ tr.title | default: card.title }}</strong><span class="state {{ card.status }}">{% if card.status == 'idea' %}{{ words.one_idea }}{% else %}{{ words.status[card.status] }}{% endif %}</span></a></li>
+      <li><a href="#{{ card.title | slugify }}">{% include biscuit.html id=biscuit_id progress=baked text=label %}<strong{% if cur_lang != 'en' and tr == nil %} lang="en"{% endif %}>{{ tr.title | default: card.title }}</strong><span class="state {{ card.status }}">{{ words.status[card.status] }}</span></a></li>
       {%- endfor %}
+      {%- if ideas.size > 0 %}
+      <li><a href="#status-idea">{% include biscuit.html id='b-ideas' progress=0 text='?' %}<strong>{{ words.status.idea }}</strong><span class="state idea">{{ words.undecided }}</span></a></li>
+      {%- endif %}
     </ol>
     <p class="updated">{{ words.updated }} <time datetime="{{ road.updated }}">{% if cur_lang == 'fr' %}{{ road.updated | date: '%d/%m/%Y' }}{% else %}{{ road.updated | date: '%-d %B %Y' }}{% endif %}</time></p>
   </div>
@@ -28,13 +36,13 @@ _data/mobile.yml translates them. A text without a translation stays in English.
 <section class="band {{ shade }}" aria-labelledby="status-{{ status }}">
   <div class="in">
     <h2 id="status-{{ status }}">{{ words.status[status] }}</h2>
-    <div class="cards">
+    <div class="cards{% if status == 'idea' %} ideas{% endif %}">
     {%- for card in cards -%}
       {%- assign tr = mobile_strings.cards[card.title] %}
       <article class="card" id="{{ card.title | slugify }}"{% if cur_lang != 'en' and tr == nil %} lang="en"{% endif %}>
         <h3>{{ tr.title | default: card.title }}</h3>
         <p>{{ tr.summary | default: card.summary }}</p>
-        {%- if card.steps.size > 0 %}
+        {%- if card.steps.size > 0 and status != 'idea' %}
         <ul>
           {%- for step in card.steps %}
           <li{% if step.done %} class="checked"{% endif %}>{% if step.done %}<span class="visually-hidden">{{ words.step_done }} </span>{% endif %}{{ tr.steps[step.text] | default: step.text }}</li>

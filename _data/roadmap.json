@@ -40,7 +40,7 @@
       "summary": "Let an association check at the entrance of an event, or at the counter, that someone is a member and that their membership is up to date, by scanning the QR code of their membership card.",
       "steps": [
         {
-          "text": "QR code issued by Galette for a member, which cannot be forged and only works for a short time",
+          "text": "QR code issued by Galette for a member, which cannot be forged, and valid for as long as the association chooses: a few minutes, or the three days of a festival",
           "done": false
         },
         {
@@ -107,7 +107,7 @@
     {
       "title": "Distribution",
       "status": "idea",
-      "progress": 14,
+      "progress": 12,
       "summary": "Make the mobile application easy to install and to keep up to date.",
       "steps": [
         {
@@ -131,7 +131,11 @@
           "done": false
         },
         {
-          "text": "Publish on F-Droid, or else provide releases that Obtainium can follow",
+          "text": "provide releases that Obtainium can follow (optional)",
+          "done": false
+        },
+        {
+          "text": "Publish on F-Droid (optional)",
           "done": false
         },
         {
