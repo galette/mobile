@@ -18,6 +18,17 @@ void main() {
     expect(hidden.dueStatus(DateTime(2026)), isNull);
   });
 
+  test('prefers translated labels', () {
+    final status = {'id': 4, 'label': 'Active member'};
+    expect(member({'status': status}).status, 'Active member');
+    expect(
+      member({
+        'status': {...status, 'translated_label': 'Membre actif'},
+      }).status,
+      'Membre actif',
+    );
+  });
+
   test('falls back on the company name', () {
     expect(member({'company_name': 'ACME'}).displayName, 'ACME');
   });
