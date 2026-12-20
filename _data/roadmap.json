@@ -112,7 +112,7 @@
       "title": "Distribution",
       "version": "Later",
       "status": "idea",
-      "progress": 44,
+      "progress": 56,
       "summary": "Make the mobile application easy to install and to keep up to date.",
       "steps": [
         {
@@ -133,7 +133,7 @@
         },
         {
           "text": "Published releases, with version numbers",
-          "done": false
+          "done": true
         },
         {
           "text": "Privacy policy",
