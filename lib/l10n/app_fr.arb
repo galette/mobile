@@ -76,6 +76,7 @@
   "creationDate": "Adhérent depuis",
   "myContributions": "Mes contributions",
   "myFamily": "Ma famille",
+  "childPosition": "Enfant {position} sur {count}",
   "contribution": "Contribution",
   "contributionsNone": "Aucune contribution enregistrée.",
   "kindMembership": "Cotisation",

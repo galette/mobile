@@ -87,6 +87,13 @@
   "creationDate": "Member since",
   "myContributions": "My contributions",
   "myFamily": "My family",
+  "childPosition": "Child {position} of {count}",
+  "@childPosition": {
+    "placeholders": {
+      "position": {"type": "int"},
+      "count": {"type": "int"}
+    }
+  },
   "contribution": "Contribution",
   "contributionsNone": "No contribution recorded.",
   "kindMembership": "Membership fee",
