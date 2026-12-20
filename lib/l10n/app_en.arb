@@ -20,6 +20,14 @@
   "errorThrottled": "Too many attempts. Try again later.",
   "errorServer": "Galette encountered an error. Try again later.",
   "errorStorage": "Unable to access the secure storage of this device.",
+  "receivedOn": "Information received on {date} at {time}",
+  "@receivedOn": {
+    "placeholders": {
+      "date": {"type": "String"},
+      "time": {"type": "String"}
+    }
+  },
+  "offline": "Galette is unreachable: showing local data.",
   "myProfile": "My profile",
   "member": "Member",
   "inactiveAccount": "Inactive account",

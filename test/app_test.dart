@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:galette/api/member.dart';
 import 'package:galette/app.dart';
+import 'package:galette/session/credentials_store.dart';
 import 'package:galette/session/session.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -145,6 +149,69 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Connect to Galette'), findsOneWidget);
     expect(store.value, isNull);
+  });
+
+  StoredMember storedMember() => (
+    member: Member.fromJson({
+      'id': 1,
+      'surname': 'Zoé',
+      'due_date': '2020-01-31',
+    }),
+    date: DateTime(2026, 12, 20, 9, 30),
+  );
+
+  testWidgets('shows the last card received when offline', (tester) async {
+    var online = false;
+    final store = MemoryStore(credentials, storedMember());
+    await start(
+      tester,
+      store,
+      (_) async => online
+          ? meResponse({'surname': 'Zoé', 'due_free': true})
+          : throw http.ClientException('offline'),
+    );
+    expect(find.text('Zoé'), findsOneWidget);
+    expect(find.text('Membership expired'), findsOneWidget);
+    expect(
+      find.textContaining('received on December 20, 2026 at 9:30'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('showing local data'), findsOneWidget);
+
+    online = true;
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(find.text('Exempt from membership fees'), findsOneWidget);
+    expect(find.textContaining('showing local data'), findsNothing);
+    expect(find.textContaining('December 20, 2026 at 9:30'), findsNothing);
+    expect(store.member!.member.toJson()['due_free'], isTrue);
+  });
+
+  for (final status in [401, 403]) {
+    testWidgets('drops the card once the access is withdrawn ($status)', (
+      tester,
+    ) async {
+      final store = MemoryStore(credentials, storedMember());
+      await start(tester, store, (_) async => http.Response('{}', status));
+      expect(find.text('Zoé'), findsNothing);
+      expect(store.member, isNull);
+    });
+  }
+
+  testWidgets('keeps nothing received after signing out', (tester) async {
+    final answer = Completer<http.Response>();
+    final store = MemoryStore(credentials, storedMember());
+    await start(tester, store, (_) => answer.future);
+    expect(find.text('Zoé'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Sign out'));
+    await tester.pumpAndSettle();
+    expect(store.member, isNull);
+
+    answer.complete(meResponse({'surname': 'Zoé'}));
+    await tester.pumpAndSettle();
+    expect(store.member, isNull);
+    expect(find.text('Connect to Galette'), findsOneWidget);
   });
 
   testWidgets('is translated', (tester) async {
