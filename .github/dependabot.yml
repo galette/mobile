@@ -1,0 +1,33 @@
+version: 2
+updates:
+  # Keep GitHub Actions up-to-date
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups: # all in one PR
+      github-actions-all:
+        patterns:
+          - "*"
+
+  # Keep Dart and Flutter packages up-to-date
+  - package-ecosystem: "pub"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      # Group minor and patches, majors come one by one
+      pub-minor-patch:
+        update-types:
+          - "minor"
+          - "patch"
+
+  # Keep Android build tools up-to-date
+  - package-ecosystem: "gradle"
+    directory: "/android"
+    schedule:
+      interval: "weekly"
+    groups:
+      gradle-all:
+        patterns:
+          - "*"
