@@ -18,6 +18,8 @@ class MemberScreen extends StatefulWidget {
     required this.list,
     required this.index,
     this.onShown,
+    this.title,
+    this.position,
   });
 
   final Session session;
@@ -28,6 +30,14 @@ class MemberScreen extends StatefulWidget {
 
   /// Called with the position of each member shown.
   final ValueChanged<int>? onShown;
+
+  /// Name of the list, members by default.
+  final String? title;
+
+  /// Position of a member in the list, read by screen readers: member
+  /// [AppLocalizations.memberPosition] by default.
+  final String Function(AppLocalizations l10n, int position, int count)?
+  position;
 
   @override
   State<MemberScreen> createState() => _MemberScreenState();
@@ -72,6 +82,12 @@ class _MemberScreenState extends State<MemberScreen> with CloseOnceSignedOut {
     }
   }
 
+  static String _memberPosition(
+    AppLocalizations l10n,
+    int position,
+    int count,
+  ) => l10n.memberPosition(position, count);
+
   void _turnTo(int index) =>
       _pages.animateToPage(index, duration: _turn, curve: Curves.easeOut);
 
@@ -85,20 +101,28 @@ class _MemberScreenState extends State<MemberScreen> with CloseOnceSignedOut {
         final members = _list.members ?? const [];
         // one more page while the next members are not received
         final pages = members.length + (_list.complete ? 0 : 1);
-        final known = _index < members.length;
+        final count = max(_list.total, pages);
+        final describe = widget.position ?? _memberPosition;
         return Scaffold(
           appBar: AppBar(
-            title: Text(
-              known
-                  ? l10n.memberPosition(_index + 1, max(_list.total, pages))
-                  : l10n.member,
-            ),
+            title: Text(widget.title ?? l10n.members),
             actions: [
               IconButton(
                 icon: const Icon(Icons.chevron_left),
                 tooltip: l10n.previousMember,
                 onPressed: _index > 0 ? () => _turnTo(_index - 1) : null,
               ),
+              if (_index < members.length)
+                Semantics(
+                  label: describe(l10n, _index + 1, count),
+                  excludeSemantics: true,
+                  child: Text(
+                    '${_index + 1} / $count',
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
               IconButton(
                 icon: const Icon(Icons.chevron_right),
                 tooltip: l10n.nextMember,
