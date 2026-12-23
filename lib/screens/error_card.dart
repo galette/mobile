@@ -36,11 +36,14 @@ class ErrorCard extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            Text(
-              offline ? l10n.offline : errorMessage(l10n, error),
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: calm ? colors.onSurface : colors.onErrorContainer,
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                offline ? l10n.offline : errorMessage(l10n, error),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: calm ? colors.onSurface : colors.onErrorContainer,
+                ),
               ),
             ),
             const SizedBox(height: 8),

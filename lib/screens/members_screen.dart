@@ -7,6 +7,7 @@ import '../api/member.dart';
 import '../l10n/app_localizations.dart';
 import '../session/session.dart';
 import 'error_card.dart';
+import 'loading.dart';
 import 'member_details.dart';
 import 'member_list.dart';
 import 'member_screen.dart';
@@ -181,7 +182,7 @@ class _MembersScreenState extends State<MembersScreen> with CloseOnceSignedOut {
                   SizedBox(
                     height: 4,
                     child: _list.loading && _list.members != null
-                        ? const LinearProgressIndicator()
+                        ? LinearProgressIndicator(semanticsLabel: l10n.loading)
                         : null,
                   ),
                   Expanded(child: _members(l10n, margin)),
@@ -198,7 +199,7 @@ class _MembersScreenState extends State<MembersScreen> with CloseOnceSignedOut {
     final members = _list.members;
     final error = _list.error;
     if (members == null && error == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const Loading();
     }
     final count = members?.length ?? 0;
     final errorCard = error == null

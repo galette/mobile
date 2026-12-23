@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -35,11 +36,15 @@ class _Device {
   bool locked = false;
   bool online = true;
 
+  /// When set, Galette does not answer until completed.
+  Completer<void>? answer;
+
   Future<void> start(WidgetTester tester) async {
     final session = Session(
       store: MemoryStore(signedIn ? credentials : null),
-      client: MockClient(
-        (request) async => !online
+      client: MockClient((request) async {
+        await answer?.future;
+        return !online
             ? throw http.ClientException('offline')
             : switch (request.url.path) {
                 '/api/v1/me' => meResponse(_me),
@@ -49,8 +54,8 @@ class _Device {
                 ]),
                 '/api/v1/contributions' => page([fee, donation]),
                 _ => http.Response('{}', 400),
-              },
-      ),
+              };
+      }),
       browser: agree,
     );
     addTearDown(session.dispose);
@@ -62,7 +67,12 @@ class _Device {
         auth: FakeDeviceAuth()..outcome = AuthOutcome.unavailable,
       ),
     );
-    await tester.pumpAndSettle();
+    // what is loading never settles
+    if (answer == null) {
+      await tester.pumpAndSettle();
+    } else {
+      await tester.pump();
+    }
   }
 }
 
@@ -208,6 +218,49 @@ void main() {
       );
     });
   }
+
+  Matcher announced(String label) =>
+      isSemantics(label: label, isLiveRegion: true);
+
+  testWidgets('announces the loading, then its failure', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final device = _Device(lookupAppLocalizations(const Locale('en')))
+      ..online = false
+      ..answer = Completer();
+    await device.start(tester);
+    expect(
+      tester.getSemantics(find.byType(CircularProgressIndicator)),
+      announced('Loading'),
+    );
+
+    device.answer!.complete();
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Loading'), findsNothing);
+    final error = device.l10n.errorNetwork;
+    expect(tester.getSemantics(find.text(error)), announced(error));
+    expect(
+      tester.getSemantics(find.text('Retry')),
+      isSemantics(label: 'Retry', isButton: true, isLiveRegion: false),
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('says that signing in is under way', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final device = _Device(lookupAppLocalizations(const Locale('en')))
+      ..signedIn = false;
+    await device.start(tester);
+    device.answer = Completer();
+    await tester.enterText(find.byKey(const Key('url')), 'example.org');
+    await scrollAndTap(tester, find.text('Sign in'));
+    await tester.pump();
+    expect(find.bySemanticsLabel('Loading'), findsOneWidget);
+
+    device.answer!.complete();
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Loading'), findsNothing);
+    semantics.dispose();
+  });
 
   // the guideline leaves out the texts read together with others
   for (final brightness in Brightness.values) {

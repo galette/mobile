@@ -8,6 +8,7 @@ import '../l10n/app_localizations.dart';
 import '../session/session.dart';
 import 'error_card.dart';
 import 'format.dart';
+import 'loading.dart';
 import 'sign_out.dart';
 
 /// The membership fees and donations of the member, most recent first.
@@ -74,7 +75,7 @@ class _ContributionsScreenState extends State<ContributionsScreen>
     return Scaffold(
       appBar: AppBar(title: Text(l10n.myContributions)),
       body: contributions == null && error == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const Loading()
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(
