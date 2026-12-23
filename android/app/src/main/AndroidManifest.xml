@@ -28,10 +28,12 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
-        <!-- Where the browser comes back to once signed in -->
+        <!-- Where the browser comes back to once signed in. In a task of its own,
+             that would stay, empty, in the recent applications. -->
         <activity
             android:name=".SignInCallbackActivity"
             android:exported="true"
+            android:excludeFromRecents="true"
             android:taskAffinity="">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
