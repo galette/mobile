@@ -12,6 +12,7 @@ import '../settings.dart';
 import 'contributions_screen.dart';
 import 'error_card.dart';
 import 'format.dart';
+import 'loading.dart';
 import 'member_details.dart';
 import 'member_list.dart';
 import 'member_screen.dart';
@@ -183,7 +184,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ],
       ),
       body: member == null && error == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const Loading()
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(

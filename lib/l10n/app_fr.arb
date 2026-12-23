@@ -11,6 +11,7 @@
   "signInAgain": "Se reconnecter",
   "signOut": "Se déconnecter",
   "retry": "Réessayer",
+  "loading": "Chargement en cours",
   "fieldRequired": "Ce champ est obligatoire.",
   "invalidUrl": "Cette adresse n'est pas valide. Elle doit utiliser https.",
   "errorNetwork": "Impossible de joindre cette adresse. Vérifiez-la, ainsi que votre connexion.",

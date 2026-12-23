@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'l10n/app_localizations.dart';
+import 'screens/loading.dart';
 import 'screens/lock_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/profile_screen.dart';
@@ -53,9 +54,7 @@ class _GaletteAppState extends State<GaletteApp> {
           listenable: session,
           builder: (context, _) {
             if (!session.restored) {
-              return const Scaffold(
-                body: Center(child: CircularProgressIndicator()),
-              );
+              return const Scaffold(body: Loading());
             }
             return session.api == null
                 ? LoginScreen(session: session)

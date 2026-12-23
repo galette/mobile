@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/app_localizations.dart';
 import '../session/session.dart';
 import 'error_card.dart';
+import 'loading.dart';
 import 'member_details.dart';
 import 'member_list.dart';
 import 'sign_out.dart';
@@ -151,7 +152,7 @@ class _MemberScreenState extends State<MemberScreen> with CloseOnceSignedOut {
               }
               final error = _list.error;
               return error == null
-                  ? const Center(child: CircularProgressIndicator())
+                  ? const Loading()
                   : ListView(
                       padding: padding,
                       children: [

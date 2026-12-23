@@ -11,6 +11,7 @@
   "signInAgain": "Sign in again",
   "signOut": "Sign out",
   "retry": "Retry",
+  "loading": "Loading",
   "fieldRequired": "This field is required.",
   "invalidUrl": "This address is not valid. It must use https.",
   "errorNetwork": "Unable to reach this address. Check it, as well as your connection.",
